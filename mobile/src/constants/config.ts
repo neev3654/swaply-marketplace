@@ -1,0 +1,51 @@
+// API configuration constants
+
+// Categories for product listings
+export const CATEGORIES = [
+  'Books',
+  'Electronics',
+  'Furniture',
+  'Stationery',
+  'Other',
+] as const;
+
+// Product conditions
+export const CONDITIONS = [
+  'New',
+  'Like New',
+  'Good',
+  'Fair',
+  'Poor',
+] as const;
+
+// Listing types
+export const LISTING_TYPES = [
+  'For Sale',
+  'Free',
+  'Exchange',
+] as const;
+
+// Listing statuses
+export const LISTING_STATUSES = [
+  'Available',
+  'Reserved',
+  'Sold',
+] as const;
+
+// Sort options for marketplace
+export const SORT_OPTIONS = [
+  { label: 'Newest First', value: 'newest' },
+  { label: 'Price: Low to High', value: 'price_asc' },
+  { label: 'Price: High to Low', value: 'price_desc' },
+  { label: 'Most Relevant', value: 'relevance' },
+] as const;
+
+// Enquiry statuses
+export const ENQUIRY_STATUSES = [
+  'Pending',
+  'Accepted',
+  'Rejected',
+] as const;
+
+// Pagination
+export const PAGE_SIZE = 20;

@@ -1,61 +1,77 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const morgan = require('morgan');
 
-const healthRoutes = require('./routes/health.routes');
+const { env } = require('./config/env');
+const HTTP_STATUS = require('./constants/httpStatus');
+const ApiError = require('./utils/ApiError');
+const { sendSuccess } = require('./utils/apiResponse');
+const apiV1Routes = require('./routes');
+const notFoundHandler = require('./middleware/notFound.middleware');
+const errorHandler = require('./middleware/error.middleware');
 
-// Initialize Express app
+function buildCorsOptions(corsOrigin) {
+  if (corsOrigin === '*') {
+    return {
+      origin: '*',
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+    };
+  }
+
+  return {
+    origin(requestOrigin, callback) {
+      // Allow mobile native requests and CLI tools without an Origin header
+      if (!requestOrigin || corsOrigin.includes(requestOrigin)) {
+        return callback(null, true);
+      }
+      return callback(new ApiError(HTTP_STATUS.FORBIDDEN, 'Origin not allowed by CORS'));
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true,
+  };
+}
+
 const app = express();
 
-// --------------- Middleware ---------------
+// Trust reverse proxy headers in production (e.g., Render)
+if (env.isProduction) {
+  app.set('trust proxy', 1);
+}
 
-// Request logging
-app.use(morgan('dev'));
-
-// Parse JSON request bodies
-app.use(express.json({ limit: '10mb' }));
-
-// Parse URL-encoded request bodies
-app.use(express.urlencoded({ extended: true }));
+// Security headers
+app.use(helmet());
 
 // CORS configuration
-app.use(
-  cors({
-    origin: '*', // Allow all origins during development
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-  })
-);
+app.use(cors(buildCorsOptions(env.corsOrigin)));
 
-// --------------- Routes ---------------
+// HTTP request logging (skip during automated tests)
+if (!env.isTest) {
+  app.use(morgan(env.isProduction ? 'combined' : 'dev'));
+}
 
-// Health check
-app.use('/api/v1/health', healthRoutes);
+// Body parsers with explicit payload size limits
+app.use(express.json({ limit: env.jsonBodyLimit }));
+app.use(express.urlencoded({ extended: true, limit: env.jsonBodyLimit }));
 
-// Root route
+// Root endpoint
 app.get('/', (_req, res) => {
-  res.json({
-    success: true,
+  return sendSuccess(res, {
     message: 'Swaply API is running',
-    version: '1.0.0',
+    data: {
+      version: '1.0.0',
+      environment: env.nodeEnv,
+    },
   });
 });
 
-// 404 handler
-app.use((_req, res) => {
-  res.status(404).json({
-    success: false,
-    message: 'Route not found',
-  });
-});
+// Versioned REST API routes
+app.use('/api/v1', apiV1Routes);
 
-// Global error handler
-app.use((err, _req, res, _next) => {
-  console.error('Unhandled error:', err.message);
-  res.status(err.status || 500).json({
-    success: false,
-    message: err.message || 'Internal server error',
-  });
-});
+// 404 & centralized error handling
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 module.exports = app;

@@ -12,18 +12,35 @@ A full-stack React Native mobile marketplace where students can buy, sell, excha
 - Axios
 
 ### Backend
-- Node.js with Express.js
+- Node.js with Express.js (v5)
 - MongoDB Atlas with Mongoose
-- JWT Authentication
-- Cloudinary (image uploads)
+- Zod (request validation)
+- Helmet & CORS (security headers and origin control)
+- JWT Authentication (planned)
+- Cloudinary (image uploads, planned)
 - REST API (`/api/v1`)
 
 ## Project Structure
 
 ```
 swaply-marketplace/
-├── mobile/          # React Native Expo app
-├── server/          # Express.js REST API
+├── mobile/                  # React Native Expo app
+│   ├── app/                 # Expo Router screens
+│   └── src/                 # Components, constants, services, types
+├── server/                  # Express.js REST API
+│   ├── src/
+│   │   ├── config/          # Environment validation & MongoDB connection
+│   │   ├── constants/       # HTTP status codes & marketplace enums
+│   │   ├── controllers/     # Route controllers
+│   │   ├── middleware/      # Validation, 404, centralized error handler
+│   │   ├── models/          # Mongoose schemas
+│   │   ├── routes/          # Versioned /api/v1 routes
+│   │   ├── services/        # Business logic services
+│   │   ├── utils/           # ApiError, response, asyncHandler, pagination, ObjectId
+│   │   ├── validators/      # Zod request validation schemas
+│   │   ├── app.js           # Express application setup
+│   │   └── server.js        # DB bootstrap, HTTP server & graceful shutdown
+│   └── tests/               # Node test runner & Supertest API tests
 ├── README.md
 ├── PROJECT_PROGRESS.md
 └── .gitignore
@@ -33,19 +50,54 @@ swaply-marketplace/
 
 ### Prerequisites
 - Node.js 20+ and npm 10+
-- MongoDB Atlas cluster
+- MongoDB Atlas cluster with a database user and Network Access IP allowlist configured
 - Cloudinary account
 - Expo Go app (on your Android device)
 
 ### Backend Setup
 
+1. Install dependencies and create your local environment file:
+
 ```bash
 cd server
 npm install
 cp .env.example .env
-# Fill in your environment variables
-npm run dev
 ```
+
+2. Configure `server/.env`:
+   - `PORT`: Backend server port (default `5000`)
+   - `NODE_ENV`: `development` or `production`
+   - `CORS_ORIGIN`: `*` for local development, or comma-separated allowed origins in production
+   - `JSON_BODY_LIMIT`: Request payload limit (default `1mb`)
+   - `MONGODB_URI`: Your MongoDB Atlas connection string (`mongodb+srv://...`)
+   - `JWT_SECRET`: A strong random secret (at least 32 characters; generate one locally with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
+   - `JWT_EXPIRES_IN`: Token lifetime (default `7d`)
+   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`: From your Cloudinary Dashboard
+
+3. Start and verify the backend:
+
+```bash
+# Development server (auto-reload with nodemon)
+npm run dev
+
+# Production server
+npm start
+
+# Run automated tests
+npm test
+
+# Run ESLint checks
+npm run lint
+```
+
+### API Conventions
+
+- **Base URL**: `/api/v1`
+- **Health & Readiness**: `GET /api/v1/health` returns `200 OK` only when MongoDB is connected (`503 Service Unavailable` when disconnected).
+- **Consistent JSON Envelope**:
+  - Success: `{ "success": true, "message": "...", "data": ..., "meta": ... }`
+  - Error: `{ "success": false, "message": "...", "errors": [{ "field": "...", "message": "..." }] }`
+- **Security**: `helmet` headers, explicit request payload limits, Zod request validation, and sanitized production errors (no stack traces in production).
 
 ### Frontend Setup
 
@@ -61,7 +113,8 @@ npx expo start
 
 1. Connect your phone and laptop to the same Wi-Fi network.
 2. Set `EXPO_PUBLIC_API_URL` in `mobile/.env` to your laptop's local IP (e.g., `http://192.168.1.100:5000`).
-3. Run `npx expo start` and scan the QR code with Expo Go.
+3. Ensure your backend server is running (`cd server && npm run dev`) and connected to MongoDB Atlas.
+4. Run `npx expo start` in `mobile/` and scan the QR code with Expo Go.
 
 ## License
 

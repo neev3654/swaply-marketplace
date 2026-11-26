@@ -12,6 +12,18 @@
 - [x] Environment configuration with `.env.example` files
 - [x] Modular folder structure for frontend and backend
 
+### Backend Foundation & MongoDB Integration
+- [x] Centralized environment validation (`src/config/env.js`) for dev, test, and production modes
+- [x] Dedicated MongoDB Atlas connection module with Mongoose (`src/config/db.js`)
+- [x] Server startup gated on successful DB connection and graceful shutdown (`SIGINT`, `SIGTERM`)
+- [x] Readiness-aware health endpoint (`GET /api/v1/health` returns `200` when connected, `503` when disconnected)
+- [x] Standardized JSON response helpers (`sendSuccess`, `sendError`) and `ApiError` class
+- [x] Centralized error-handling middleware (handles 404s, malformed JSON, payload limits, Zod errors, Mongoose `ValidationError` / `CastError` / duplicate keys, and hides stack traces in production)
+- [x] Reusable backend utilities (`asyncHandler`, pagination helpers, strict `ObjectId` validation)
+- [x] Zod request validation middleware (`validate`, `validateObjectId`) compatible with Express 5
+- [x] Security hardening with `helmet`, configurable CORS allowlist, and `1mb` JSON payload limits
+- [x] Backend ESLint configuration and automated test suite (`node --test` + `supertest`)
+
 ## Pending Features
 
 ### Authentication & User Profiles

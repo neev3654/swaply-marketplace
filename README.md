@@ -15,8 +15,8 @@ A full-stack React Native mobile marketplace where students can buy, sell, excha
 - Node.js with Express.js (v5)
 - MongoDB Atlas with Mongoose
 - Zod (request validation)
-- Helmet & CORS (security headers and origin control)
-- JWT Authentication (planned)
+- JWT Authentication (`jsonwebtoken`) & Password Hashing (`bcryptjs`)
+- Helmet, CORS & Express Rate Limit (security headers, origin control, auth throttling)
 - Cloudinary (image uploads, planned)
 - REST API (`/api/v1`)
 
@@ -94,10 +94,16 @@ npm run lint
 
 - **Base URL**: `/api/v1`
 - **Health & Readiness**: `GET /api/v1/health` returns `200 OK` only when MongoDB is connected (`503 Service Unavailable` when disconnected).
+- **Authentication Endpoints**:
+  - `POST /api/v1/auth/register` — Register a student account and receive a signed JWT
+  - `POST /api/v1/auth/login` — Authenticate and receive a signed JWT (rate-limited)
+  - `GET /api/v1/auth/me` — Fetch the authenticated user's profile (`Authorization: Bearer <token>`)
+  - `PATCH /api/v1/auth/me` — Update permitted profile fields and contact preferences
+  - `PATCH /api/v1/auth/password` — Verify current password, update password, and invalidate older JWT sessions
 - **Consistent JSON Envelope**:
   - Success: `{ "success": true, "message": "...", "data": ..., "meta": ... }`
   - Error: `{ "success": false, "message": "...", "errors": [{ "field": "...", "message": "..." }] }`
-- **Security**: `helmet` headers, explicit request payload limits, Zod request validation, and sanitized production errors (no stack traces in production).
+- **Security**: `helmet` headers, auth rate limiting, explicit request payload limits, Zod strict validation, and sanitized production errors (no stack traces in production).
 
 ### Frontend Setup
 

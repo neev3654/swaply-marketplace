@@ -41,6 +41,12 @@ const SORT_OPTIONS = Object.freeze([
   'relevance',
 ]);
 
+const CONTACT_METHODS = Object.freeze([
+  'in_app',
+  'email',
+  'phone',
+]);
+
 const PAGINATION = Object.freeze({
   DEFAULT_PAGE: 1,
   DEFAULT_LIMIT: 20,
@@ -54,5 +60,6 @@ module.exports = {
   LISTING_STATUSES,
   ENQUIRY_STATUSES,
   SORT_OPTIONS,
+  CONTACT_METHODS,
   PAGINATION,
 };

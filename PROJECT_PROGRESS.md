@@ -24,14 +24,21 @@
 - [x] Security hardening with `helmet`, configurable CORS allowlist, and `1mb` JSON payload limits
 - [x] Backend ESLint configuration and automated test suite (`node --test` + `supertest`)
 
+### Authentication & User Management Backend
+- [x] Mongoose `User` model (`name`, normalized unique `email`, `bcryptjs` hashed `password`, `college`, optional `phone`, `profilePicture`, `bio`, `contactPreferences`, `tokenVersion`, `passwordChangedAt`, timestamps)
+- [x] Privacy-aware user serializers (`serializePrivateUser`, `serializePublicUser`) gating public email/phone behind `contactPreferences`
+- [x] User registration (`POST /api/v1/auth/register`) with Zod validation, password policy, duplicate protection, and JWT issuance
+- [x] User login (`POST /api/v1/auth/login`) with generic invalid-credential errors and brute-force rate limiting
+- [x] Reusable JWT authentication middleware (`authenticate`) validating Bearer tokens, expiration, account status, `tokenVersion`, and `passwordChangedAt`
+- [x] Authenticated profile & password endpoints (`GET /api/v1/auth/me`, `PATCH /api/v1/auth/me`, `PATCH /api/v1/auth/password`) with mass-assignment protection and prior-session invalidation on password change
+- [x] Authentication unit and API test suite (`tests/auth.test.js`)
+
 ## Pending Features
 
-### Authentication & User Profiles
-- [ ] User registration and login
-- [ ] JWT-based persistent authentication
-- [ ] Logout
-- [ ] Profile management (name, email, college, phone, picture, bio)
-- [ ] Contact preferences
+### Authentication & User Profiles (Frontend)
+- [ ] Login, registration, and persistent SecureStore auth flow
+- [ ] Profile viewing and editing screens
+- [ ] Contact preferences UI
 
 ### Product Listings
 - [ ] Create, read, update, delete listings

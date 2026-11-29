@@ -84,9 +84,10 @@
 - [ ] Accept/reject enquiries
 - [ ] Enquiry history and status tracking
 
-### Favorites
-- [ ] Save/remove listings
-- [ ] Favorites list with status handling
+### Favorites (Phase 11)
+- [x] Save/remove listings persisted in MongoDB with unique `(user, listing)` index and minimal snapshot
+- [x] Synchronized `FavoritesContext` with optimistic updates, rollback, duplicate-request guard, and logout cleanup
+- [x] Saved tab screen handling `AVAILABLE`, `RESERVED`, `SOLD`, `INACTIVE`, and `DELETED` items without leaking private info
 
 ### Dashboard
 - [ ] Listing counts and statistics

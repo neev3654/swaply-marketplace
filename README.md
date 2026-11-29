@@ -114,6 +114,10 @@ npm run lint
 - **Seller Profile Endpoints**:
   - `GET /api/v1/users/:id` — Public seller profile, permitted contact info, and aggregate stats
   - `GET /api/v1/users/:id/listings` — Paginated active listings owned by the seller
+- **Favorites Endpoints**:
+  - `GET /api/v1/favorites` — Paginated saved listings for the authenticated user (with privacy-safe unavailable state)
+  - `POST /api/v1/favorites/:listingId` — Idempotently save an active listing
+  - `DELETE /api/v1/favorites/:listingId` — Idempotently remove a saved listing
 - **Consistent JSON Envelope**:
   - Success: `{ "success": true, "message": "...", "data": ..., "meta": ... }`
   - Error: `{ "success": false, "message": "...", "errors": [{ "field": "...", "message": "..." }] }`

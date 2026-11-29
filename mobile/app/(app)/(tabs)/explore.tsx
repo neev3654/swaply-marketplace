@@ -34,6 +34,7 @@ import {
   Spacing,
   Typography,
 } from '@/constants';
+import { useFavorites } from '@/contexts';
 import { listingService, listingToCardItem } from '@/services';
 import { parseApiError } from '@/utils';
 import type { ListingCategory, PaginationMeta } from '@/types';
@@ -62,13 +63,13 @@ export default function ExploreTabScreen() {
     [filters, activeCategory]
   );
 
+  const { isFavorite, toggleFavorite } = useFavorites();
   const [items, setItems] = useState<ProductCardItem[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [savedIds, setSavedIds] = useState<string[]>([]);
 
   // Sequence counter to discard stale responses from earlier rapid searches
   const requestSeqRef = useRef(0);
@@ -191,13 +192,12 @@ export default function ExploreTabScreen() {
     setFilters(DEFAULT_MARKETPLACE_FILTERS);
   };
 
-  const handleToggleSave = useCallback((item: ProductCardItem) => {
-    setSavedIds((prev) =>
-      prev.includes(item._id)
-        ? prev.filter((id) => id !== item._id)
-        : [...prev, item._id]
-    );
-  }, []);
+  const handleToggleSave = useCallback(
+    (item: ProductCardItem) => {
+      void toggleFavorite(item._id);
+    },
+    [toggleFavorite]
+  );
 
   const handleOpenListing = useCallback(
     (item: ProductCardItem) => {
@@ -338,7 +338,7 @@ export default function ExploreTabScreen() {
             <ProductCard
               item={item}
               layout={layout}
-              isSaved={savedIds.includes(item._id)}
+              isSaved={isFavorite(item._id)}
               onPress={handleOpenListing}
               onToggleSave={handleToggleSave}
               style={layout === 'grid' ? styles.gridCard : undefined}

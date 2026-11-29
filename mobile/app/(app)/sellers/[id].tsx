@@ -23,6 +23,7 @@ import {
   Spacing,
   Typography,
 } from '@/constants';
+import { useFavorites } from '@/contexts';
 import { listingToCardItem, userService } from '@/services';
 import { parseApiError, TextStyles } from '@/utils';
 import type { ListingSellerSummary, SellerProfileStats } from '@/types';
@@ -80,6 +81,7 @@ function getInitials(name: string): string {
 export default function SellerProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { isFavorite, toggleFavorite } = useFavorites();
 
   const [seller, setSeller] = useState<ListingSellerSummary | null>(null);
   const [stats, setStats] = useState<SellerProfileStats | null>(null);
@@ -277,9 +279,11 @@ export default function SellerProfileScreen() {
                 <ProductCard
                   key={item._id}
                   item={item}
+                  isSaved={isFavorite(item._id)}
                   onPress={(selected) =>
                     router.push(`/(app)/listings/${selected._id}`)
                   }
+                  onToggleSave={(selected) => void toggleFavorite(selected._id)}
                   style={styles.gridItem}
                 />
               ))}

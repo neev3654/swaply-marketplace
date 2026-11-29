@@ -33,7 +33,7 @@ import {
   Spacing,
   Typography,
 } from '@/constants';
-import { AuthContext } from '@/contexts';
+import { AuthContext, useFavorites } from '@/contexts';
 import { listingService, listingToCardItem } from '@/services';
 import { formatListingPrice, parseApiError, TextStyles } from '@/utils';
 import type { Listing } from '@/types';
@@ -76,6 +76,7 @@ export default function ListingDetailScreen() {
   const router = useRouter();
   const auth = useContext(AuthContext);
   const currentUserId = auth?.user?._id;
+  const { isFavorite, toggleFavorite } = useFavorites();
 
   const [listing, setListing] = useState<Listing | null>(null);
   const [similar, setSimilar] = useState<ProductCardItem[]>([]);
@@ -134,7 +135,32 @@ export default function ListingDetailScreen() {
           subtitle={listing ? listing.category : 'Item overview'}
           showBack
           rightAction={
-            listing ? <StatusBadge status={listing.status} /> : undefined
+            listing ? (
+              <View style={styles.headerRight}>
+                <StatusBadge status={listing.status} />
+                {!isSold && listing.isActive ? (
+                  <TouchableOpacity
+                    onPress={() => void toggleFavorite(listing._id, listing)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isFavorite(listing._id)
+                        ? 'Remove from saved'
+                        : 'Save listing'
+                    }
+                    style={styles.heartBtn}
+                  >
+                    <Ionicons
+                      name={isFavorite(listing._id) ? 'heart' : 'heart-outline'}
+                      size={IconSizes.md}
+                      color={
+                        isFavorite(listing._id) ? Colors.error : Colors.textSecondary
+                      }
+                    />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            ) : undefined
           }
         />
       }
@@ -364,9 +390,11 @@ export default function ListingDetailScreen() {
                 renderItem={({ item }) => (
                   <ProductCard
                     item={item}
+                    isSaved={isFavorite(item._id)}
                     onPress={(selected) =>
                       router.push(`/(app)/listings/${selected._id}`)
                     }
+                    onToggleSave={(selected) => void toggleFavorite(selected._id)}
                     style={styles.similarCard}
                   />
                 )}
@@ -390,6 +418,19 @@ export default function ListingDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  heartBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: BorderRadius.full,
+    backgroundColor: Colors.surfaceMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   content: {
     gap: Spacing.lg,
   },

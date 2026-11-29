@@ -3,6 +3,7 @@ const healthRoutes = require('./health.routes');
 const authRoutes = require('./auth.routes');
 const userRoutes = require('./user.routes');
 const listingRoutes = require('./listing.routes');
+const favoriteRoutes = require('./favorite.routes');
 
 const router = express.Router();
 
@@ -17,6 +18,9 @@ router.use('/users', userRoutes);
 
 // Product listings
 router.use('/listings', listingRoutes);
+
+// Saved favorites
+router.use('/favorites', favoriteRoutes);
 
 // Future feature routes will be mounted here:
 // router.use('/enquiries', enquiryRoutes);

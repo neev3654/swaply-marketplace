@@ -7,3 +7,4 @@ export {
 export { authService } from './auth.service';
 export { listingService, listingToCardItem } from './listing.service';
 export { userService } from './user.service';
+export { favoriteService } from './favorite.service';

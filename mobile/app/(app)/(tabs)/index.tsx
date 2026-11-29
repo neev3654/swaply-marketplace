@@ -31,18 +31,19 @@ import {
   Typography,
 } from '@/constants';
 import { useAuth } from '@/hooks';
+import { useFavorites } from '@/contexts';
 import { listingService, listingToCardItem } from '@/services';
 import { parseApiError, TextStyles } from '@/utils';
 
 export default function HomeTabScreen() {
   const { user } = useAuth();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const router = useRouter();
 
   const [listings, setListings] = useState<ProductCardItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [savedIds, setSavedIds] = useState<string[]>([]);
 
   const firstName = user?.name?.trim().split(/\s+/)[0] || 'Student';
 
@@ -85,13 +86,12 @@ export default function HomeTabScreen() {
     void loadFeed(true);
   };
 
-  const handleToggleSave = useCallback((item: ProductCardItem) => {
-    setSavedIds((prev) =>
-      prev.includes(item._id)
-        ? prev.filter((id) => id !== item._id)
-        : [...prev, item._id]
-    );
-  }, []);
+  const handleToggleSave = useCallback(
+    (item: ProductCardItem) => {
+      void toggleFavorite(item._id);
+    },
+    [toggleFavorite]
+  );
 
   const handleOpenListing = useCallback(
     (item: ProductCardItem) => {
@@ -250,7 +250,7 @@ export default function HomeTabScreen() {
             renderItem={({ item }) => (
               <ProductCard
                 item={item}
-                isSaved={savedIds.includes(item._id)}
+                isSaved={isFavorite(item._id)}
                 onPress={handleOpenListing}
                 onToggleSave={handleToggleSave}
                 style={styles.horizontalCard}
@@ -268,7 +268,7 @@ export default function HomeTabScreen() {
               <ProductCard
                 key={item._id}
                 item={item}
-                isSaved={savedIds.includes(item._id)}
+                isSaved={isFavorite(item._id)}
                 onPress={handleOpenListing}
                 onToggleSave={handleToggleSave}
                 style={styles.gridItem}

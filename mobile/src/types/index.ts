@@ -53,6 +53,11 @@ export type {
   DiscoverListingsQuery,
   SellerProfileStats,
   SellerProfileResponseData,
+  FavoriteAvailabilityState,
+  FavoriteSnapshot,
+  FavoriteItem,
+  FavoritesListResponseData,
+  SaveFavoriteResponseData,
 } from './listing';
 
 export interface Enquiry {

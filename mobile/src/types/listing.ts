@@ -62,6 +62,40 @@ export interface SellerProfileResponseData {
   stats: SellerProfileStats;
 }
 
+export type FavoriteAvailabilityState =
+  | 'AVAILABLE'
+  | 'RESERVED'
+  | 'SOLD'
+  | 'INACTIVE'
+  | 'DELETED';
+
+export interface FavoriteSnapshot {
+  title: string;
+  category: ListingCategory;
+  listingType: ListingType;
+  price: number | null;
+  thumbnailUrl: string;
+}
+
+export interface FavoriteItem {
+  _id: string;
+  listingId: string;
+  isAvailable: boolean;
+  availabilityState: FavoriteAvailabilityState;
+  unavailableReason: string | null;
+  listing: Listing | null;
+  snapshot: FavoriteSnapshot;
+  savedAt: string;
+}
+
+export interface FavoritesListResponseData {
+  favorites: FavoriteItem[];
+}
+
+export interface SaveFavoriteResponseData {
+  favorite: FavoriteItem;
+}
+
 export interface Listing {
   _id: string;
   seller: ListingSellerSummary | string;

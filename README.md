@@ -6,10 +6,11 @@ A full-stack React Native mobile marketplace where students can buy, sell, excha
 
 ### Frontend
 - React Native with Expo (SDK 58)
-- Expo Router (file-based routing)
+- Expo Router (file-based routing with `(auth)` and `(app)` protected groups)
 - TypeScript
-- Context API & React Hooks
-- Axios
+- Context API & React Hooks (`AuthContext`, `useAuth`)
+- Expo SecureStore (JWT session persistence)
+- Axios (Bearer token & `401` interceptors)
 
 ### Backend
 - Node.js with Express.js (v5)
@@ -113,6 +114,10 @@ npm install
 cp .env.example .env
 # Set EXPO_PUBLIC_API_URL to your backend URL
 npx expo start
+
+# Type-check and lint
+npm run typecheck
+npm run lint
 ```
 
 ### Physical Device Testing

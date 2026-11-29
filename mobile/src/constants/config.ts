@@ -47,5 +47,13 @@ export const ENQUIRY_STATUSES = [
   'Rejected',
 ] as const;
 
+// Contact preferences
+export const CONTACT_METHODS = ['in_app', 'email', 'phone'] as const;
+
+// Secure storage keys (non-secret identifiers only)
+export const STORAGE_KEYS = {
+  AUTH_TOKEN: 'swaply_auth_token',
+} as const;
+
 // Pagination
 export const PAGE_SIZE = 20;

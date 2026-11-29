@@ -33,12 +33,21 @@
 - [x] Authenticated profile & password endpoints (`GET /api/v1/auth/me`, `PATCH /api/v1/auth/me`, `PATCH /api/v1/auth/password`) with mass-assignment protection and prior-session invalidation on password change
 - [x] Authentication unit and API test suite (`tests/auth.test.js`)
 
+### Mobile Authentication & Session Management
+- [x] Login and Register screens with client/server validation, password visibility toggles, and Android keyboard handling
+- [x] Typed `authService` (`register`, `login`, `getMe`, `updateProfile`, `changePassword`, `checkHealth`) and error normalizer (`parseApiError`)
+- [x] `AuthContext` & `useAuth` hook managing session restoration, login, registration, logout, and profile refresh
+- [x] Persistent JWT storage via `expo-secure-store` (passwords never stored locally)
+- [x] Session validation on startup distinguishing expired/invalid tokens (`401`) from temporary network failures (`SessionRecoveryView`)
+- [x] Centralized Axios Bearer token injection and deduplicated `401` handling without retry loops
+- [x] Expo Router protected route groups (`(auth)` and `(app)`) with anti-flicker loading gate and temporary authenticated home screen
+- [x] Mobile ESLint (`eslint-config-expo`) and TypeScript (`tsc --noEmit`) verification
+
 ## Pending Features
 
-### Authentication & User Profiles (Frontend)
-- [ ] Login, registration, and persistent SecureStore auth flow
+### User Profile Management (Frontend)
 - [ ] Profile viewing and editing screens
-- [ ] Contact preferences UI
+- [ ] Contact preferences and password change UI
 
 ### Product Listings
 - [ ] Create, read, update, delete listings

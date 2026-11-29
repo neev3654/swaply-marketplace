@@ -1,1 +1,7 @@
-export { default as apiClient } from './api';
+export {
+  default as apiClient,
+  setApiAuthToken,
+  setUnauthorizedHandler,
+  resetUnauthorizedFlag,
+} from './api';
+export { authService } from './auth.service';

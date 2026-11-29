@@ -1,4 +1,18 @@
-// API response types
+export type {
+  ContactMethod,
+  ContactPreferences,
+  User,
+  LoginPayload,
+  RegisterPayload,
+  UpdateProfilePayload,
+  ChangePasswordPayload,
+  AuthResponseData,
+  MeResponseData,
+  ValidationFieldError,
+  ApiSuccessResponse,
+  ApiErrorResponse,
+  AppApiError,
+} from './auth';
 
 export interface ApiResponse<T = unknown> {
   success: boolean;
@@ -12,21 +26,10 @@ export interface HealthCheckResponse {
   timestamp: string;
   uptime: number;
   environment: string;
+  database?: string;
 }
 
-// Placeholder types for future phases
-export interface User {
-  _id: string;
-  name: string;
-  email: string;
-  college?: string;
-  phone?: string;
-  profilePicture?: string;
-  bio?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
+// Placeholder domain types for upcoming marketplace phases
 export interface Listing {
   _id: string;
   title: string;
@@ -37,7 +40,7 @@ export interface Listing {
   listingType: string;
   status: string;
   images: string[];
-  seller: User | string;
+  seller: string;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -46,8 +49,8 @@ export interface Listing {
 export interface Enquiry {
   _id: string;
   listing: Listing | string;
-  buyer: User | string;
-  seller: User | string;
+  buyer: string;
+  seller: string;
   message: string;
   offerPrice?: number;
   exchangeItem?: string;

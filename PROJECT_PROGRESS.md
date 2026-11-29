@@ -82,7 +82,7 @@
 - [x] `Enquiry` and `Notification` Mongoose models with partial unique index (`PENDING` per buyer/listing/type) and `eventKey` idempotency
 - [x] Structured enquiry endpoints (`POST /enquiries`, `GET /sent`, `GET /received`, `GET /:id`, `PATCH /:id/respond`, `PATCH /:id/cancel`)
 - [x] Atomic reservation on accepting `OFFER` / `FREE_REQUEST` / `EXCHANGE_PROPOSAL`, reservation release on buyer cancel, and `SOLD` auto-rejection
-- [ ] Frontend Enquiries & Offers screens (Phase 13)
+- [x] Received & Sent Enquiries, Enquiry Details, and EnquiryModal integrated with Product Details (Phase 13)
 
 ### Favorites (Phase 11)
 - [x] Save/remove listings persisted in MongoDB with unique `(user, listing)` index and minimal snapshot

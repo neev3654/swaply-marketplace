@@ -60,6 +60,19 @@ export type {
   SaveFavoriteResponseData,
 } from './listing';
 
+export type {
+  EnquiryType,
+  EnquiryStatus,
+  EnquiryListingSummary,
+  EnquiryListingSnapshot,
+  EnquiryRecord,
+  CreateEnquiryPayload,
+  RespondEnquiryPayload,
+  ListEnquiriesQuery,
+  EnquiryResponseData,
+  EnquiriesListResponseData,
+} from './enquiry';
+
 export interface Enquiry {
   _id: string;
   listing: Listing | string;

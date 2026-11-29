@@ -15,7 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   AppButton,
   BannerMessage,
-  ConfirmDialog,
+  EnquiryModal,
   ErrorState,
   LoadingState,
   ProductCard,
@@ -36,7 +36,7 @@ import {
 import { AuthContext, useFavorites } from '@/contexts';
 import { listingService, listingToCardItem } from '@/services';
 import { formatListingPrice, parseApiError, TextStyles } from '@/utils';
-import type { Listing } from '@/types';
+import type { EnquiryType, Listing } from '@/types';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const GALLERY_WIDTH = SCREEN_WIDTH - Spacing.lg * 2;
@@ -85,7 +85,8 @@ export default function ListingDetailScreen() {
   const [reloadNonce, setReloadNonce] = useState(0);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [brokenImageUrls, setBrokenImageUrls] = useState<Record<string, boolean>>({});
-  const [enquiryNoticeVisible, setEnquiryNoticeVisible] = useState(false);
+  const [enquiryModalType, setEnquiryModalType] = useState<EnquiryType | null>(null);
+  const [enquirySuccessMsg, setEnquirySuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -343,6 +344,10 @@ export default function ListingDetailScreen() {
 
           {/* Owner vs Buyer Actions */}
           <View style={styles.actionsCard}>
+            {enquirySuccessMsg ? (
+              <BannerMessage variant="success" message={enquirySuccessMsg} />
+            ) : null}
+
             {isOwner ? (
               <View style={styles.ownerActions}>
                 {!isSold ? (
@@ -361,18 +366,52 @@ export default function ListingDetailScreen() {
                   onPress={() => router.push('/(app)/listings/mine')}
                 />
               </View>
+            ) : listing.status === 'AVAILABLE' && listing.isActive ? (
+              <View style={styles.ownerActions}>
+                <AppButton
+                  title={
+                    listing.listingType === 'FREE'
+                      ? 'Request Free Item'
+                      : listing.listingType === 'EXCHANGE'
+                        ? 'Propose Exchange'
+                        : 'Make an Offer'
+                  }
+                  iconName={
+                    listing.listingType === 'FREE'
+                      ? 'gift-outline'
+                      : listing.listingType === 'EXCHANGE'
+                        ? 'swap-horizontal-outline'
+                        : 'cash-outline'
+                  }
+                  onPress={() => {
+                    setEnquirySuccessMsg(null);
+                    setEnquiryModalType(
+                      listing.listingType === 'FREE'
+                        ? 'FREE_REQUEST'
+                        : listing.listingType === 'EXCHANGE'
+                          ? 'EXCHANGE_PROPOSAL'
+                          : 'OFFER'
+                    );
+                  }}
+                />
+                <AppButton
+                  title="Ask a Question"
+                  variant="outline"
+                  iconName="chatbubble-ellipses-outline"
+                  onPress={() => {
+                    setEnquirySuccessMsg(null);
+                    setEnquiryModalType('GENERAL');
+                  }}
+                />
+              </View>
             ) : (
-              <AppButton
-                title={
+              <BannerMessage
+                variant="info"
+                message={
                   isSold
-                    ? 'Item Sold'
-                    : listing.listingType === 'EXCHANGE'
-                      ? 'Propose Exchange / Enquiry'
-                      : 'Send Enquiry / Make Offer'
+                    ? 'This item has been sold and is no longer accepting enquiries.'
+                    : 'This item is currently reserved or unavailable for new enquiries.'
                 }
-                iconName="chatbubble-ellipses-outline"
-                disabled={isSold}
-                onPress={() => setEnquiryNoticeVisible(true)}
               />
             )}
           </View>
@@ -404,15 +443,20 @@ export default function ListingDetailScreen() {
         </View>
       )}
 
-      <ConfirmDialog
-        visible={enquiryNoticeVisible}
-        title="Enquiries Coming Soon"
-        message="Structured enquiries and price/exchange offers are not yet available and will be enabled in the upcoming Enquiry phase."
-        confirmLabel="Got It"
-        cancelLabel="Close"
-        onCancel={() => setEnquiryNoticeVisible(false)}
-        onConfirm={() => setEnquiryNoticeVisible(false)}
-      />
+      {listing && enquiryModalType ? (
+        <EnquiryModal
+          key={enquiryModalType}
+          visible={Boolean(enquiryModalType)}
+          listing={listing}
+          initialType={enquiryModalType}
+          onClose={() => setEnquiryModalType(null)}
+          onSubmitted={() => {
+            setEnquirySuccessMsg(
+              'Enquiry sent! Track seller replies in Enquiries & Offers.'
+            );
+          }}
+        />
+      ) : null}
     </ScreenContainer>
   );
 }

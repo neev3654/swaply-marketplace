@@ -33,3 +33,4 @@ export {
   countActiveFilters,
   type MarketplaceFilters,
 } from './marketplace/FilterSortModal';
+export { EnquiryModal } from './marketplace/EnquiryModal';

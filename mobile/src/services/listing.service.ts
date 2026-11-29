@@ -4,8 +4,13 @@ import type {
   CreateListingPayload,
   Listing,
   ListingResponseData,
+  ListingsListResponseData,
+  MyListingsQuery,
+  PaginationMeta,
   SelectedUploadImage,
   UpdateListingPayload,
+  UpdateListingStatusPayload,
+  UpdateListingVisibilityPayload,
 } from '@/types';
 
 function appendImageFilesToFormData(
@@ -57,6 +62,39 @@ export const listingService = {
     return response.data.data.listing;
   },
 
+  async getMyListings(
+    query: MyListingsQuery = {}
+  ): Promise<{ listings: Listing[]; meta: PaginationMeta }> {
+    const params: Record<string, string | number | boolean> = {};
+    if (query.page !== undefined) params.page = query.page;
+    if (query.limit !== undefined) params.limit = query.limit;
+    if (query.status !== undefined) params.status = query.status;
+    if (query.isActive !== undefined) params.isActive = String(query.isActive);
+
+    const response = await apiClient.get<
+      ApiSuccessResponse<ListingsListResponseData> & { meta?: PaginationMeta }
+    >('/listings/mine', { params });
+
+    return {
+      listings: response.data.data.listings,
+      meta: response.data.meta ?? {
+        page: 1,
+        limit: 20,
+        total: response.data.data.listings.length,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPrevPage: false,
+      },
+    };
+  },
+
+  async getListingById(listingId: string): Promise<Listing> {
+    const response = await apiClient.get<ApiSuccessResponse<ListingResponseData>>(
+      `/listings/${listingId}`
+    );
+    return response.data.data.listing;
+  },
+
   async updateListingWithImages(
     listingId: string,
     payload: UpdateListingPayload,
@@ -98,5 +136,31 @@ export const listingService = {
       { timeout: 45000 }
     );
     return response.data.data.listing;
+  },
+
+  async updateListingStatus(
+    listingId: string,
+    payload: UpdateListingStatusPayload
+  ): Promise<Listing> {
+    const response = await apiClient.patch<ApiSuccessResponse<ListingResponseData>>(
+      `/listings/${listingId}/status`,
+      payload
+    );
+    return response.data.data.listing;
+  },
+
+  async updateListingVisibility(
+    listingId: string,
+    payload: UpdateListingVisibilityPayload
+  ): Promise<Listing> {
+    const response = await apiClient.patch<ApiSuccessResponse<ListingResponseData>>(
+      `/listings/${listingId}/visibility`,
+      payload
+    );
+    return response.data.data.listing;
+  },
+
+  async deleteListing(listingId: string): Promise<void> {
+    await apiClient.delete(`/listings/${listingId}`);
   },
 };

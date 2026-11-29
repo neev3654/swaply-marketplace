@@ -178,6 +178,12 @@ export default function ProfileTabScreen() {
         <Text style={styles.sectionTitle}>Marketplace Activity</Text>
 
         <MenuRow
+          icon="pricetags-outline"
+          title="My Listings"
+          subtitle="Manage your active, reserved & sold items"
+          onPress={() => router.push('/(app)/listings/mine')}
+        />
+        <MenuRow
           icon="stats-chart-outline"
           title="Seller Dashboard"
           subtitle="Listings overview & counts"

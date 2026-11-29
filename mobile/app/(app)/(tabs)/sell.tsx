@@ -1,67 +1,50 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AppButton,
-  AppInput,
-  BannerMessage,
-  ImageUploader,
+  ListingForm,
   ScreenContainer,
   ScreenHeader,
-  StatusBadge,
+  type ListingFormValues,
 } from '@/components';
-import { BorderRadius, Colors, Shadows, Spacing, Typography } from '@/constants';
+import { BorderRadius, Colors, Shadows, Spacing } from '@/constants';
 import { listingService } from '@/services';
-import { TextStyles } from '@/utils';
-import type { AppApiError, Listing, SelectedUploadImage } from '@/types';
+import { parseApiError } from '@/utils';
 
 export default function SellTabScreen() {
   const router = useRouter();
-  const [title, setTitle] = useState('Campus Textbook Upload Test');
-  const [description, setDescription] = useState(
-    'Testing camera/gallery optimization and Cloudinary upload.'
-  );
-  const [images, setImages] = useState<SelectedUploadImage[]>([]);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [uploadedListing, setUploadedListing] = useState<Listing | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const handleTestUpload = async () => {
-    setUploadError(null);
-    setUploadedListing(null);
+  const handleCreateListing = async (values: ListingFormValues) => {
+    if (isSubmitting) return;
+    setSubmitError(null);
+    setIsSubmitting(true);
 
-    if (title.trim().length < 3) {
-      setUploadError('Title must be at least 3 characters.');
-      return;
-    }
-    if (description.trim().length < 10) {
-      setUploadError('Description must be at least 10 characters.');
-      return;
-    }
-    if (images.length === 0) {
-      setUploadError('Select or capture at least one photo to test image upload.');
-      return;
-    }
-
-    setIsUploading(true);
     try {
-      const created = await listingService.createListingWithImages(
+      await listingService.createListingWithImages(
         {
-          title: title.trim(),
-          description: description.trim(),
-          category: 'Books',
-          condition: 'Like New',
-          listingType: 'FREE',
+          title: values.title,
+          description: values.description,
+          category: values.category,
+          condition: values.condition,
+          listingType: values.listingType,
+          price: values.pricePaise,
+          exchangePreference: values.exchangePreference,
         },
-        images
+        values.images
       );
-      setUploadedListing(created);
-      setImages([]);
+
+      // Reset form and navigate to My Listings to display the newly published item
+      setFormKey((prev) => prev + 1);
+      router.push('/(app)/listings/mine');
     } catch (error) {
-      const apiErr = error as AppApiError;
-      setUploadError(apiErr?.message || 'Image upload failed. Please try again.');
+      const parsed = parseApiError(error);
+      setSubmitError(parsed.message || 'Could not publish listing. Please try again.');
     } finally {
-      setIsUploading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -73,77 +56,25 @@ export default function SellTabScreen() {
       header={
         <ScreenHeader
           title="Sell an Item"
-          subtitle="Image Upload Test Interface"
-          rightAction={<StatusBadge status="Phase 07 Test" />}
+          subtitle="Publish to campus marketplace"
+          rightAction={
+            <AppButton
+              title="My Listings"
+              variant="outline"
+              size="sm"
+              onPress={() => router.push('/(app)/listings/mine')}
+            />
+          }
         />
       }
     >
       <View style={styles.card}>
-        <BannerMessage
-          variant="info"
-          message="Temporary Phase 07 testing interface for camera/gallery selection, compression, and Cloudinary uploads. Full listing creation arrives in the next phase."
-        />
-
-        <AppInput
-          label="Test Listing Title"
-          value={title}
-          onChangeText={setTitle}
-          placeholder="Enter item title"
-          editable={!isUploading}
-        />
-
-        <AppInput
-          label="Test Description"
-          value={description}
-          onChangeText={setDescription}
-          placeholder="Describe your item"
-          multiline
-          editable={!isUploading}
-        />
-
-        <ImageUploader
-          images={images}
-          onChange={setImages}
-          maxImages={5}
-          isUploading={isUploading}
-          error={uploadError}
-        />
-
-        <AppButton
-          title={isUploading ? 'Uploading to Cloudinary...' : 'Upload Test Listing'}
-          iconName="cloud-upload-outline"
-          loading={isUploading}
-          disabled={isUploading}
-          onPress={() => void handleTestUpload()}
-        />
-
-        {uploadedListing ? (
-          <View style={styles.resultBox}>
-            <Text style={[TextStyles.h3, styles.resultTitle]}>
-              Uploaded Successfully ({uploadedListing.images.length} images)
-            </Text>
-            <Text style={styles.resultMeta}>Listing ID: {uploadedListing._id}</Text>
-            {uploadedListing.images.map((img, idx) => (
-              <View key={img.publicId || idx} style={styles.uploadedRow}>
-                <Image source={{ uri: img.url }} style={styles.uploadedThumb} />
-                <View style={styles.uploadedInfo}>
-                  <Text style={styles.uploadedLabel}>
-                    {img.isPrimary ? 'Cover Image' : `Photo ${idx + 1}`}
-                  </Text>
-                  <Text style={styles.uploadedUrl} numberOfLines={2}>
-                    {img.url}
-                  </Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        <AppButton
-          title="Open Seller Dashboard"
-          variant="outline"
-          iconName="stats-chart-outline"
-          onPress={() => router.push('/(app)/dashboard')}
+        <ListingForm
+          key={formKey}
+          mode="create"
+          isSubmitting={isSubmitting}
+          submitError={submitError}
+          onSubmit={handleCreateListing}
         />
       </View>
     </ScreenContainer>
@@ -157,49 +88,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
     padding: Spacing.lg,
-    gap: Spacing.lg,
     ...Shadows.sm,
-  },
-  resultBox: {
-    backgroundColor: Colors.surfaceMuted,
-    borderRadius: BorderRadius.lg,
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
-    padding: Spacing.md,
-    gap: Spacing.sm,
-  },
-  resultTitle: {
-    color: Colors.success,
-  },
-  resultMeta: {
-    fontSize: Typography.sizes.xs,
-    color: Colors.textSecondary,
-  },
-  uploadedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    backgroundColor: Colors.surface,
-    padding: Spacing.xs + 2,
-    borderRadius: BorderRadius.md,
-  },
-  uploadedThumb: {
-    width: 48,
-    height: 48,
-    borderRadius: BorderRadius.sm,
-    backgroundColor: Colors.surfaceMuted,
-  },
-  uploadedInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  uploadedLabel: {
-    fontSize: Typography.sizes.xs,
-    fontWeight: Typography.weights.semibold,
-    color: Colors.textPrimary,
-  },
-  uploadedUrl: {
-    fontSize: 11,
-    color: Colors.textSecondary,
   },
 });

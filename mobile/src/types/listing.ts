@@ -91,3 +91,33 @@ export interface UpdateListingPayload {
 export interface ListingResponseData {
   listing: Listing;
 }
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
+export interface ListingsListResponseData {
+  listings: Listing[];
+}
+
+export interface MyListingsQuery {
+  page?: number;
+  limit?: number;
+  status?: ListingStatus;
+  isActive?: boolean;
+}
+
+export interface UpdateListingStatusPayload {
+  status: ListingStatus;
+  reservedFor?: string | null;
+  note?: string;
+}
+
+export interface UpdateListingVisibilityPayload {
+  isActive: boolean;
+}

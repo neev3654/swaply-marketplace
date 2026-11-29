@@ -11,8 +11,8 @@ export const CATEGORIES = [
 
 // Product conditions
 export const CONDITIONS = [
-  'New',
   'Like New',
+  'Excellent',
   'Good',
   'Fair',
   'Poor',
@@ -20,16 +20,16 @@ export const CONDITIONS = [
 
 // Listing types
 export const LISTING_TYPES = [
-  'For Sale',
-  'Free',
-  'Exchange',
+  'SALE',
+  'FREE',
+  'EXCHANGE',
 ] as const;
 
 // Listing statuses
 export const LISTING_STATUSES = [
-  'Available',
-  'Reserved',
-  'Sold',
+  'AVAILABLE',
+  'RESERVED',
+  'SOLD',
 ] as const;
 
 // Sort options for marketplace

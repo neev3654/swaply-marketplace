@@ -38,6 +38,7 @@ import {
   notificationService,
 } from '@/services';
 import { parseApiError, TextStyles } from '@/utils';
+import { localStore } from '@/utils/localStore';
 
 export default function HomeTabScreen() {
   const { user } = useAuth();
@@ -45,6 +46,7 @@ export default function HomeTabScreen() {
   const router = useRouter();
 
   const [listings, setListings] = useState<ProductCardItem[]>([]);
+  const [recentlyViewed, setRecentlyViewed] = useState<ProductCardItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -57,16 +59,18 @@ export default function HomeTabScreen() {
     setLoadError(null);
 
     try {
-      const [result, nextUnread] = await Promise.all([
+      const [result, nextUnread, nextRecent] = await Promise.all([
         listingService.discoverListings({
           page: 1,
           limit: 12,
           sort: 'newest',
         }),
         notificationService.getUnreadCount().catch(() => 0),
+        localStore.getRecentlyViewed(),
       ]);
       setListings(result.listings.map(listingToCardItem));
       setUnreadCount(nextUnread);
+      setRecentlyViewed(nextRecent);
     } catch (error) {
       const parsed = parseApiError(error);
       setLoadError(parsed.message || 'Unable to load marketplace listings.');
@@ -291,6 +295,35 @@ export default function HomeTabScreen() {
               />
             ))}
           </View>
+
+          {recentlyViewed.length > 0 ? (
+            <View style={styles.recentSection}>
+              <SectionHeader
+                title="Recently Viewed"
+                actionLabel="Clear"
+                onActionPress={() => {
+                  setRecentlyViewed([]);
+                  void localStore.clearRecentlyViewed();
+                }}
+              />
+              <FlatList
+                horizontal
+                data={recentlyViewed}
+                keyExtractor={(item) => `rv-${item._id}`}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.horizontalRow}
+                renderItem={({ item }) => (
+                  <ProductCard
+                    item={item}
+                    isSaved={isFavorite(item._id)}
+                    onPress={handleOpenListing}
+                    onToggleSave={handleToggleSave}
+                    style={styles.horizontalCard}
+                  />
+                )}
+              />
+            </View>
+          ) : null}
         </>
       )}
     </ScreenContainer>
@@ -397,6 +430,9 @@ const styles = StyleSheet.create({
   },
   sectionBlock: {
     marginBottom: Spacing.xl,
+  },
+  recentSection: {
+    marginTop: Spacing.xl,
   },
   horizontalRow: {
     gap: Spacing.md,

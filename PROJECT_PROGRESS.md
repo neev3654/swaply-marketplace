@@ -93,3 +93,9 @@
 ### Dashboard & Notifications (Phase 14)
 - [x] Real-time seller dashboard statistics (`GET /api/v1/dashboard/stats`) and pending enquiries/listings overview
 - [x] In-app notifications (`GET /notifications`, `/unread-count`, `PATCH /:id/read`, `PATCH /read-all`) with foreground refresh and deep navigation
+
+### Optional UX Enhancements (Phase 15 - Enhancement G)
+- [x] Recently Viewed products carousel on Home
+- [x] Recent Searches history chips on Explore
+- [x] Auto-saved Local Listing Drafts on Sell tab
+- [x] Subtle Haptic Feedback on favorites, listing publish, and enquiry submission

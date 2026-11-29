@@ -36,6 +36,8 @@ import {
 import { AuthContext, useFavorites } from '@/contexts';
 import { listingService, listingToCardItem } from '@/services';
 import { formatListingPrice, parseApiError, TextStyles } from '@/utils';
+import { triggerSuccessHaptic } from '@/utils/haptics';
+import { localStore } from '@/utils/localStore';
 import type { EnquiryType, Listing } from '@/types';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -98,6 +100,9 @@ export default function ListingDetailScreen() {
       setLoadError(res.error);
       setActiveImageIndex(0);
       setIsLoading(false);
+      if (res.listing && res.listing.isActive) {
+        void localStore.addRecentlyViewed(listingToCardItem(res.listing));
+      }
     });
 
     return () => {
@@ -451,6 +456,7 @@ export default function ListingDetailScreen() {
           initialType={enquiryModalType}
           onClose={() => setEnquiryModalType(null)}
           onSubmitted={() => {
+            void triggerSuccessHaptic();
             setEnquirySuccessMsg(
               'Enquiry sent! Track seller replies in Enquiries & Offers.'
             );

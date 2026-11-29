@@ -62,6 +62,15 @@ interface ListingFormProps {
   submitError?: string | null;
   onSubmit: (values: ListingFormValues) => Promise<void> | void;
   onDirtyChange?: (isDirty: boolean) => void;
+  onDraftChange?: (draft: {
+    title: string;
+    description: string;
+    category: ListingCategory;
+    condition: ListingCondition;
+    listingType: ListingType;
+    pricePaise: number | null;
+    exchangePreference: string;
+  }) => void;
 }
 
 const LISTING_TYPE_OPTIONS: { value: ListingType; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
@@ -83,6 +92,7 @@ export function ListingForm({
   submitError = null,
   onSubmit,
   onDirtyChange,
+  onDraftChange,
 }: ListingFormProps) {
   const [title, setTitle] = useState(initialValues?.title ?? '');
   const [description, setDescription] = useState(initialValues?.description ?? '');
@@ -150,6 +160,41 @@ export function ListingForm({
   useEffect(() => {
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    if (!onDraftChange || !isDirty) return;
+    const timer = setTimeout(() => {
+      const numeric = Number(priceText.trim());
+      const pricePaise =
+        listingType === 'SALE' && !Number.isNaN(numeric) && numeric > 0
+          ? Math.round(numeric * 100)
+          : listingType === 'FREE'
+            ? 0
+            : null;
+
+      onDraftChange({
+        title,
+        description,
+        category,
+        condition,
+        listingType,
+        pricePaise,
+        exchangePreference,
+      });
+    }, 450);
+
+    return () => clearTimeout(timer);
+  }, [
+    onDraftChange,
+    isDirty,
+    title,
+    description,
+    category,
+    condition,
+    listingType,
+    priceText,
+    exchangePreference,
+  ]);
 
   const removedImagePublicIds = useMemo(() => {
     const initialExisting = initialValues?.images ?? [];

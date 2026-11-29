@@ -37,6 +37,7 @@ import {
 import { useFavorites } from '@/contexts';
 import { listingService, listingToCardItem } from '@/services';
 import { parseApiError } from '@/utils';
+import { localStore } from '@/utils/localStore';
 import type { ListingCategory, PaginationMeta } from '@/types';
 
 const PAGE_LIMIT = 12;
@@ -70,6 +71,11 @@ export default function ExploreTabScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+
+  useEffect(() => {
+    void localStore.getRecentSearches().then(setRecentSearches);
+  }, []);
 
   // Sequence counter to discard stale responses from earlier rapid searches
   const requestSeqRef = useRef(0);
@@ -157,6 +163,9 @@ export default function ExploreTabScreen() {
         setItems(result.listings.map(listingToCardItem));
         setMeta(result.meta);
         setLoadError(null);
+        if (debouncedSearch.length >= 2) {
+          void localStore.addRecentSearch(debouncedSearch).then(setRecentSearches);
+        }
       })
       .catch((error) => {
         if (seq !== requestSeqRef.current) return;
@@ -265,6 +274,42 @@ export default function ExploreTabScreen() {
           onChangeText={setSearchInput}
           placeholder="Search textbooks, electronics, dorm items..."
         />
+
+        {!searchInput.trim() && recentSearches.length > 0 ? (
+          <View style={styles.recentWrap}>
+            <View style={styles.recentHeader}>
+              <Text style={styles.recentLabel}>Recent Searches</Text>
+              <TouchableOpacity
+                onPress={() => {
+                  setRecentSearches([]);
+                  void localStore.clearRecentSearches();
+                }}
+              >
+                <Text style={styles.clearText}>Clear</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.recentChipsRow}
+            >
+              {recentSearches.map((term) => (
+                <TouchableOpacity
+                  key={term}
+                  style={styles.recentChip}
+                  onPress={() => setSearchInput(term)}
+                >
+                  <Ionicons
+                    name="time-outline"
+                    size={13}
+                    color={Colors.textSecondary}
+                  />
+                  <Text style={styles.recentChipText}>{term}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
 
         <ScrollView
           horizontal
@@ -431,6 +476,37 @@ const styles = StyleSheet.create({
     fontSize: Typography.sizes.xs + 1,
     color: Colors.primary,
     fontWeight: Typography.weights.semibold,
+  },
+  recentWrap: {
+    gap: Spacing.xs,
+  },
+  recentHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  recentLabel: {
+    fontSize: Typography.sizes.xs,
+    color: Colors.textSecondary,
+    fontWeight: Typography.weights.medium,
+  },
+  recentChipsRow: {
+    gap: Spacing.xs + 2,
+  },
+  recentChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: Spacing.sm + 2,
+    paddingVertical: Spacing.xs + 1,
+    borderRadius: BorderRadius.full,
+    backgroundColor: Colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  recentChipText: {
+    fontSize: Typography.sizes.xs,
+    color: Colors.textPrimary,
   },
   skeletonGrid: {
     flexDirection: 'row',

@@ -10,6 +10,7 @@ import React, {
 import { AuthContext } from './AuthContext';
 import { favoriteService } from '@/services';
 import { parseApiError } from '@/utils';
+import { triggerLightHaptic } from '@/utils/haptics';
 import type { FavoriteItem, Listing } from '@/types';
 
 export interface FavoritesContextValue {
@@ -128,6 +129,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
 
       pendingIdsRef.current.add(listingId);
       setError(null);
+      void triggerLightHaptic();
 
       const previous = favoritesRef.current;
       const alreadySaved = previous.some((f) => f.listingId === listingId);
@@ -170,6 +172,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
 
       pendingIdsRef.current.add(listingId);
       setError(null);
+      void triggerLightHaptic();
       const previous = favoritesRef.current;
       setRawFavorites((prev) => prev.filter((f) => f.listingId !== listingId));
 

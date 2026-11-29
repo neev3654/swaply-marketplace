@@ -155,9 +155,29 @@ const STATUS_THEME_MAP: Record<BadgeStatusKey, StatusTheme> = {
   },
 };
 
+const UPPERCASE_STATUS_ALIASES: Record<string, BadgeStatusKey> = {
+  AVAILABLE: 'Available',
+  RESERVED: 'Reserved',
+  SOLD: 'Sold',
+  INACTIVE: 'Inactive',
+  DELETED: 'Rejected',
+  PENDING: 'Pending',
+  ACCEPTED: 'Accepted',
+  REJECTED: 'Rejected',
+  CANCELLED: 'Inactive',
+  SALE: 'For Sale',
+  FREE: 'Free',
+  EXCHANGE: 'Exchange',
+};
+
 export function getStatusTheme(status: BadgeStatusKey | string): StatusTheme {
   if (status in STATUS_THEME_MAP) {
     return STATUS_THEME_MAP[status as BadgeStatusKey];
+  }
+
+  const mapped = UPPERCASE_STATUS_ALIASES[status];
+  if (mapped) {
+    return STATUS_THEME_MAP[mapped];
   }
 
   return {

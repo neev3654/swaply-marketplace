@@ -412,24 +412,27 @@ async function respondToEnquiry(enquiryId, sellerId, { action, sellerResponse = 
 
   await populateEnquiryDoc(acceptedTransactional);
 
+  const buyerRecipientId = existing.buyer?._id ? existing.buyer._id : existing.buyer;
+  const targetListingId = existing.listing?._id ? existing.listing._id : existing.listing;
+
   await Promise.all([
     notificationService.recordNotification({
-      recipient: existing.buyer,
+      recipient: buyerRecipientId,
       actor: sellerId,
       type: 'ENQUIRY_ACCEPTED',
       title: 'Offer Accepted',
       message: `Your ${existing.enquiryType.toLowerCase().replace('_', ' ')} on "${existing.listingSnapshot.title}" was accepted`,
-      relatedListing: existing.listing,
+      relatedListing: targetListingId,
       relatedEnquiry: acceptedTransactional._id,
       eventKey: `enquiry:${acceptedTransactional._id}:accepted`,
     }),
     notificationService.recordNotification({
-      recipient: existing.buyer,
+      recipient: buyerRecipientId,
       actor: sellerId,
       type: 'LISTING_RESERVED',
       title: 'Item Reserved for You',
       message: `"${existing.listingSnapshot.title}" is now reserved for you`,
-      relatedListing: existing.listing,
+      relatedListing: targetListingId,
       relatedEnquiry: acceptedTransactional._id,
       eventKey: `enquiry:${acceptedTransactional._id}:reserved`,
     }),
@@ -522,13 +525,16 @@ async function cancelEnquiry(enquiryId, buyerId) {
 
   await populateEnquiryDoc(cancelled);
 
+  const sellerRecipientId = existing.seller?._id ? existing.seller._id : existing.seller;
+  const targetListingId = existing.listing?._id ? existing.listing._id : existing.listing;
+
   await notificationService.recordNotification({
-    recipient: existing.seller,
+    recipient: sellerRecipientId,
     actor: buyerId,
     type: 'ENQUIRY_CANCELLED',
     title: 'Enquiry Cancelled',
     message: `Buyer cancelled their ${existing.enquiryType.toLowerCase().replace('_', ' ')} on "${existing.listingSnapshot.title}"`,
-    relatedListing: existing.listing,
+    relatedListing: targetListingId,
     relatedEnquiry: cancelled._id,
     eventKey: `enquiry:${cancelled._id}:cancelled`,
   });

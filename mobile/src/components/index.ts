@@ -18,7 +18,6 @@ export {
 export { SectionHeader } from './ui/SectionHeader';
 export { BrandLogo } from './ui/BrandLogo';
 export { ScreenLoading, SessionRecoveryView } from './ui/ScreenLoading';
-export { PlaceholderFeatureCard } from './ui/PlaceholderFeatureCard';
 export { CategoryCard } from './marketplace/CategoryCard';
 export { ProductCard, type ProductCardItem } from './marketplace/ProductCard';
 export { ImageUploader, type ImageUploaderProps } from './marketplace/ImageUploader';

@@ -43,6 +43,14 @@
 - [x] Expo Router protected route groups (`(auth)` and `(app)`) with anti-flicker loading gate and temporary authenticated home screen
 - [x] Mobile ESLint (`eslint-config-expo`) and TypeScript (`tsc --noEmit`) verification
 
+### UI/UX Design System & Application Navigation
+- [x] Centralized light-mode design tokens (`Colors`, `Typography`, `Spacing`, `BorderRadius`, `IconSizes`, `Layout`, `Shadows`) and theme utilities (`TextStyles`, `getStatusTheme`, `formatListingPrice`)
+- [x] Reusable UI component library (`AppButton`, `AppInput`, `PasswordInput`, `SearchBar`, `ScreenHeader`, `ScreenContainer`, `BannerMessage`, `LoadingState`, `EmptyState`, `ErrorState`, `ConfirmDialog`, `StatusBadge`, `SkeletonBox`, `ProductCardSkeleton`, `SectionHeader`, `BrandLogo`, `PlaceholderFeatureCard`)
+- [x] Reusable marketplace components (`CategoryCard`, `ProductCard` with grid/list layouts) backed by isolated development sample data (`src/data/mockMarketplace.ts`)
+- [x] Protected 5-tab bottom navigation (`Home`, `Explore`, `Sell`, `Saved`, `Profile`) with Android safe-area inset handling
+- [x] Stack placeholder routes for `listings/[id]`, `listings/edit/[id]`, `sellers/[id]`, `dashboard`, `enquiries`, and `notifications`
+- [x] Refactored Login and Register screens onto the centralized design system
+
 ## Pending Features
 
 ### User Profile Management (Frontend)

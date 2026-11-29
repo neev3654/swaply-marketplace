@@ -8,13 +8,23 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { BorderRadius, Colors, Shadows, Spacing, Typography } from '@/constants';
+import {
+  BorderRadius,
+  Colors,
+  IconSizes,
+  Layout,
+  Shadows,
+  Spacing,
+  Typography,
+} from '@/constants';
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost';
+type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface AppButtonProps extends Omit<TouchableOpacityProps, 'style'> {
   title: string;
   variant?: ButtonVariant;
+  size?: ButtonSize;
   loading?: boolean;
   iconName?: keyof typeof Ionicons.glyphMap;
   style?: ViewStyle;
@@ -23,6 +33,7 @@ interface AppButtonProps extends Omit<TouchableOpacityProps, 'style'> {
 export function AppButton({
   title,
   variant = 'primary',
+  size = 'md',
   loading = false,
   disabled = false,
   iconName,
@@ -38,26 +49,38 @@ export function AppButton({
         ? styles.outlineContainer
         : variant === 'danger'
           ? styles.dangerContainer
-          : styles.primaryContainer;
+          : variant === 'ghost'
+            ? styles.ghostContainer
+            : styles.primaryContainer;
+
+  const sizeContainerStyle =
+    size === 'sm'
+      ? styles.sizeSm
+      : size === 'lg'
+        ? styles.sizeLg
+        : styles.sizeMd;
 
   const variantTextStyle =
-    variant === 'outline'
-      ? styles.outlineText
+    variant === 'outline' || variant === 'ghost'
+      ? styles.primaryText
       : variant === 'secondary'
         ? styles.secondaryText
         : styles.inverseText;
 
   const indicatorColor =
-    variant === 'outline'
+    variant === 'outline' || variant === 'ghost'
       ? Colors.primary
       : variant === 'secondary'
-        ? Colors.textPrimary
+        ? Colors.primaryDark
         : Colors.textInverse;
+
+  const iconSize = size === 'sm' ? IconSizes.sm : IconSizes.md - 1;
 
   return (
     <TouchableOpacity
       style={[
         styles.base,
+        sizeContainerStyle,
         variantContainerStyle,
         isDisabled && styles.disabled,
         style,
@@ -73,9 +96,17 @@ export function AppButton({
       ) : (
         <>
           {iconName ? (
-            <Ionicons name={iconName} size={19} color={indicatorColor} />
+            <Ionicons name={iconName} size={iconSize} color={indicatorColor} />
           ) : null}
-          <Text style={[styles.baseText, variantTextStyle]}>{title}</Text>
+          <Text
+            style={[
+              styles.baseText,
+              size === 'sm' && styles.textSm,
+              variantTextStyle,
+            ]}
+          >
+            {title}
+          </Text>
         </>
       )}
     </TouchableOpacity>
@@ -84,14 +115,26 @@ export function AppButton({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 50,
     borderRadius: BorderRadius.md,
-    paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.sm,
+  },
+  sizeSm: {
+    minHeight: 40,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+  },
+  sizeMd: {
+    minHeight: Layout.touchTargetMin,
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.md,
+  },
+  sizeLg: {
+    minHeight: 54,
+    paddingHorizontal: Spacing.xxl,
+    paddingVertical: Spacing.md + 2,
   },
   primaryContainer: {
     backgroundColor: Colors.primary,
@@ -99,6 +142,8 @@ const styles = StyleSheet.create({
   },
   secondaryContainer: {
     backgroundColor: Colors.primaryFaded,
+    borderWidth: 1,
+    borderColor: Colors.primaryBorder,
   },
   outlineContainer: {
     backgroundColor: Colors.surface,
@@ -109,13 +154,19 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.error,
     ...Shadows.sm,
   },
+  ghostContainer: {
+    backgroundColor: 'transparent',
+  },
   disabled: {
-    opacity: 0.6,
+    opacity: 0.58,
   },
   baseText: {
     fontSize: Typography.sizes.md,
     fontWeight: Typography.weights.semibold,
-    letterSpacing: 0.2,
+    letterSpacing: 0.15,
+  },
+  textSm: {
+    fontSize: Typography.sizes.sm,
   },
   inverseText: {
     color: Colors.textInverse,
@@ -123,7 +174,7 @@ const styles = StyleSheet.create({
   secondaryText: {
     color: Colors.primaryDark,
   },
-  outlineText: {
+  primaryText: {
     color: Colors.primary,
   },
 });

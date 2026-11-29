@@ -8,11 +8,18 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { BorderRadius, Colors, Spacing, Typography } from '@/constants';
+import {
+  BorderRadius,
+  Colors,
+  IconSizes,
+  Layout,
+  Spacing,
+  Typography,
+} from '@/constants';
 
 export type AppInputRef = ComponentRef<typeof TextInput>;
 
-interface AppInputProps extends TextInputProps {
+export interface AppInputProps extends TextInputProps {
   label: string;
   error?: string;
   helperText?: string;
@@ -60,7 +67,7 @@ export const AppInput = forwardRef<AppInputRef, AppInputProps>(function AppInput
         {leftIcon ? (
           <Ionicons
             name={leftIcon}
-            size={19}
+            size={IconSizes.md - 1}
             color={
               hasError
                 ? Colors.error
@@ -99,7 +106,7 @@ export const AppInput = forwardRef<AppInputRef, AppInputProps>(function AppInput
           >
             <Ionicons
               name={isPasswordHidden ? 'eye-outline' : 'eye-off-outline'}
-              size={20}
+              size={IconSizes.md}
               color={Colors.textSecondary}
             />
           </TouchableOpacity>
@@ -108,7 +115,7 @@ export const AppInput = forwardRef<AppInputRef, AppInputProps>(function AppInput
 
       {hasError ? (
         <View style={styles.errorRow}>
-          <Ionicons name="alert-circle" size={14} color={Colors.error} />
+          <Ionicons name="alert-circle" size={IconSizes.xs} color={Colors.error} />
           <Text style={styles.errorText}>{error}</Text>
         </View>
       ) : helperText ? (
@@ -139,7 +146,7 @@ const styles = StyleSheet.create({
     fontWeight: Typography.weights.medium,
   },
   inputContainer: {
-    minHeight: 50,
+    minHeight: Layout.touchTargetMin,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Colors.surface,
@@ -149,14 +156,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
   },
   inputContainerFocused: {
-    borderColor: Colors.primary,
+    borderColor: Colors.borderFocus,
     backgroundColor: Colors.white,
   },
   inputContainerError: {
     borderColor: Colors.error,
   },
   inputContainerDisabled: {
-    backgroundColor: Colors.borderLight,
+    backgroundColor: Colors.surfaceMuted,
     opacity: 0.75,
   },
   leftIcon: {

@@ -1,54 +1,85 @@
-// Swaply Design System - Color Palette & Theme Constants
+import { Platform } from 'react-native';
+
+// Swaply Design System — Light Mode Tokens (Forest Green + Warm Amber)
 
 export const Colors = {
-  // Primary - Deep Forest Green (trust, sustainability, campus feel)
+  // Primary — Deep Forest Green (trust, sustainability, campus identity)
   primary: '#2D6A4F',
   primaryLight: '#40916C',
   primaryDark: '#1B4332',
-  primaryFaded: '#D8F3DC',
+  primaryFaded: '#E8F5EE',
+  primaryBorder: '#B7E4C7',
 
-  // Secondary - Warm Gold (energy, value, student life)
+  // Secondary — Warm Amber (energy, highlights, student value)
   secondary: '#E8A317',
-  secondaryLight: '#F2C94C',
-  secondaryDark: '#C68A0A',
+  secondaryLight: '#FEF3C7',
+  secondaryDark: '#B45309',
 
-  // Neutrals
+  // Neutrals & Surfaces
   white: '#FFFFFF',
-  background: '#F8F9FA',
+  background: '#F7F8FA',
   surface: '#FFFFFF',
-  border: '#E2E8F0',
-  borderLight: '#F1F5F9',
-  divider: '#EDF2F7',
+  surfaceMuted: '#F1F5F9',
+  surfaceElevated: '#FFFFFF',
+  border: '#E5E7EB',
+  borderLight: '#F3F4F6',
+  borderFocus: '#2D6A4F',
+  divider: '#EEF0F3',
 
   // Text
-  textPrimary: '#1A202C',
-  textSecondary: '#4A5568',
-  textTertiary: '#A0AEC0',
+  textPrimary: '#111827',
+  textSecondary: '#4B5563',
+  textTertiary: '#9CA3AF',
   textInverse: '#FFFFFF',
   textLink: '#2D6A4F',
 
-  // Status
-  success: '#38A169',
-  successLight: '#C6F6D5',
-  warning: '#DD6B20',
-  warningLight: '#FEFCBF',
-  error: '#E53E3E',
-  errorLight: '#FED7D7',
-  info: '#3182CE',
-  infoLight: '#BEE3F8',
+  // Semantic Status
+  success: '#16A34A',
+  successLight: '#DCFCE7',
+  warning: '#D97706',
+  warningLight: '#FEF3C7',
+  error: '#DC2626',
+  errorLight: '#FEE2E2',
+  info: '#2563EB',
+  infoLight: '#DBEAFE',
 
-  // Listing statuses
-  available: '#38A169',
-  reserved: '#DD6B20',
-  sold: '#E53E3E',
+  // Marketplace Listing Statuses
+  available: '#16A34A',
+  availableBg: '#DCFCE7',
+  reserved: '#D97706',
+  reservedBg: '#FEF3C7',
+  sold: '#DC2626',
+  soldBg: '#FEE2E2',
+  inactive: '#6B7280',
+  inactiveBg: '#F3F4F6',
+
+  // Enquiry Statuses
+  pending: '#D97706',
+  pendingBg: '#FEF3C7',
+  accepted: '#16A34A',
+  acceptedBg: '#DCFCE7',
+  rejected: '#DC2626',
+  rejectedBg: '#FEE2E2',
 
   // Misc
-  overlay: 'rgba(0, 0, 0, 0.5)',
-  shadow: 'rgba(0, 0, 0, 0.08)',
-  skeleton: '#E2E8F0',
+  overlay: 'rgba(17, 24, 39, 0.52)',
+  shadow: 'rgba(17, 24, 39, 0.08)',
+  skeleton: '#E5E7EB',
+  skeletonHighlight: '#F3F4F6',
 } as const;
 
 export const Typography = {
+  fonts: {
+    regular: 'System',
+    medium: 'System',
+    semibold: 'System',
+    bold: 'System',
+    mono: Platform.select({
+      ios: 'Menlo',
+      android: 'monospace',
+      default: 'monospace',
+    }),
+  },
   sizes: {
     xs: 11,
     sm: 13,
@@ -56,8 +87,8 @@ export const Typography = {
     lg: 17,
     xl: 20,
     xxl: 24,
-    xxxl: 30,
-    display: 36,
+    xxxl: 28,
+    display: 32,
   },
   weights: {
     regular: '400' as const,
@@ -67,12 +98,14 @@ export const Typography = {
   },
   lineHeights: {
     tight: 1.2,
+    snug: 1.35,
     normal: 1.5,
-    relaxed: 1.75,
+    relaxed: 1.65,
   },
 } as const;
 
 export const Spacing = {
+  xxs: 2,
   xs: 4,
   sm: 8,
   md: 12,
@@ -84,14 +117,39 @@ export const Spacing = {
 } as const;
 
 export const BorderRadius = {
+  xs: 4,
   sm: 6,
-  md: 10,
-  lg: 14,
-  xl: 20,
+  md: 8,
+  lg: 12,
+  xl: 16,
   full: 9999,
 } as const;
 
+export const IconSizes = {
+  xs: 14,
+  sm: 16,
+  md: 20,
+  lg: 24,
+  xl: 32,
+  xxl: 44,
+} as const;
+
+export const Layout = {
+  screenPadding: Spacing.lg,
+  cardPadding: 14,
+  touchTargetMin: 48,
+  tabBarHeight: 60,
+  headerHeight: 56,
+} as const;
+
 export const Shadows = {
+  none: {
+    shadowColor: 'transparent',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+  },
   sm: {
     shadowColor: Colors.shadow,
     shadowOffset: { width: 0, height: 1 },
@@ -103,14 +161,14 @@ export const Shadows = {
     shadowColor: Colors.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowRadius: 5,
+    elevation: 2,
   },
   lg: {
     shadowColor: Colors.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 1,
-    shadowRadius: 8,
-    elevation: 5,
+    shadowRadius: 10,
+    elevation: 4,
   },
 } as const;

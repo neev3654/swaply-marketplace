@@ -2,17 +2,15 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { BorderRadius, Colors, Shadows, Spacing, Typography } from '@/constants';
+import { BorderRadius, Colors, IconSizes, Shadows, Spacing, Typography } from '@/constants';
 import { AppButton } from './AppButton';
+import { BrandLogo } from './BrandLogo';
 
 export function ScreenLoading({ label = 'Restoring your session...' }: { label?: string }) {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.center}>
-        <View style={styles.logoBadge}>
-          <Ionicons name="swap-horizontal" size={34} color={Colors.textInverse} />
-        </View>
-        <Text style={styles.brandName}>Swaply</Text>
+        <BrandLogo size="lg" />
         <ActivityIndicator size="large" color={Colors.primary} style={styles.spinner} />
         <Text style={styles.loadingText}>{label}</Text>
       </View>
@@ -36,7 +34,7 @@ export function SessionRecoveryView({
       <View style={styles.recoveryWrapper}>
         <View style={styles.recoveryCard}>
           <View style={styles.warningCircle}>
-            <Ionicons name="cloud-offline-outline" size={38} color={Colors.warning} />
+            <Ionicons name="cloud-offline-outline" size={IconSizes.xl} color={Colors.warning} />
           </View>
           <Text style={styles.recoveryTitle}>Connection Unavailable</Text>
           <Text style={styles.recoveryMessage}>{message}</Text>
@@ -70,22 +68,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: Spacing.xl,
   },
-  logoBadge: {
-    width: 68,
-    height: 68,
-    borderRadius: BorderRadius.xl,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.md,
-    ...Shadows.md,
-  },
-  brandName: {
-    fontSize: Typography.sizes.xxxl,
-    fontWeight: Typography.weights.bold,
-    color: Colors.primary,
-    letterSpacing: -0.5,
-  },
   spinner: {
     marginTop: Spacing.xxl,
     marginBottom: Spacing.md,
@@ -102,13 +84,15 @@ const styles = StyleSheet.create({
   recoveryCard: {
     backgroundColor: Colors.surface,
     borderRadius: BorderRadius.xl,
+    borderWidth: 1,
+    borderColor: Colors.border,
     padding: Spacing.xxl,
     alignItems: 'center',
     ...Shadows.md,
   },
   warningCircle: {
-    width: 72,
-    height: 72,
+    width: 68,
+    height: 68,
     borderRadius: BorderRadius.full,
     backgroundColor: Colors.warningLight,
     alignItems: 'center',

@@ -1,4 +1,12 @@
-export { Colors, Typography, Spacing, BorderRadius, Shadows } from './theme';
+export {
+  Colors,
+  Typography,
+  Spacing,
+  BorderRadius,
+  IconSizes,
+  Layout,
+  Shadows,
+} from './theme';
 export {
   CATEGORIES,
   CONDITIONS,

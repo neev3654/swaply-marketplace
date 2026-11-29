@@ -26,8 +26,8 @@ A full-stack React Native mobile marketplace where students can buy, sell, excha
 ```
 swaply-marketplace/
 ├── mobile/                  # React Native Expo app
-│   ├── app/                 # Expo Router screens
-│   └── src/                 # Components, constants, services, types
+│   ├── app/                 # Expo Router routes ((auth), (app)/(tabs), detail stacks)
+│   └── src/                 # Reusable UI/marketplace components, constants, contexts, services, types, utils
 ├── server/                  # Express.js REST API
 │   ├── src/
 │   │   ├── config/          # Environment validation & MongoDB connection

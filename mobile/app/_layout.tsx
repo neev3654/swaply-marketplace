@@ -41,7 +41,7 @@ function RootNavigation() {
     if (!isAuthenticated && !inAuthGroup) {
       router.replace('/(auth)/login');
     } else if (isAuthenticated && !inAppGroup) {
-      router.replace('/(app)');
+      router.replace('/(app)/(tabs)');
     }
   }, [navigationState?.key, isLoading, restoreError, isAuthenticated, segments, router]);
 

@@ -7,7 +7,11 @@ const HTTP_STATUS = require('../constants/httpStatus');
  * POST /api/v1/listings
  */
 const createListing = asyncHandler(async (req, res) => {
-  const listing = await listingService.createListing(req.user._id, req.validated.body);
+  const listing = await listingService.createListing(
+    req.user._id,
+    req.validated.body,
+    req.files || []
+  );
 
   return sendSuccess(res, {
     statusCode: HTTP_STATUS.CREATED,
@@ -68,7 +72,8 @@ const updateListing = asyncHandler(async (req, res) => {
   const listing = await listingService.updateListing(
     req.validated.params.id,
     req.user._id,
-    req.validated.body
+    req.validated.body,
+    req.files || []
   );
 
   return sendSuccess(res, {

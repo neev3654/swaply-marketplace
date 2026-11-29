@@ -1,72 +1,152 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import {
   AppButton,
+  AppInput,
+  BannerMessage,
+  ImageUploader,
   ScreenContainer,
   ScreenHeader,
   StatusBadge,
 } from '@/components';
-import { BorderRadius, Colors, IconSizes, Shadows, Spacing, Typography } from '@/constants';
+import { BorderRadius, Colors, Shadows, Spacing, Typography } from '@/constants';
+import { listingService } from '@/services';
 import { TextStyles } from '@/utils';
+import type { AppApiError, Listing, SelectedUploadImage } from '@/types';
 
 export default function SellTabScreen() {
   const router = useRouter();
+  const [title, setTitle] = useState('Campus Textbook Upload Test');
+  const [description, setDescription] = useState(
+    'Testing camera/gallery optimization and Cloudinary upload.'
+  );
+  const [images, setImages] = useState<SelectedUploadImage[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadedListing, setUploadedListing] = useState<Listing | null>(null);
+
+  const handleTestUpload = async () => {
+    setUploadError(null);
+    setUploadedListing(null);
+
+    if (title.trim().length < 3) {
+      setUploadError('Title must be at least 3 characters.');
+      return;
+    }
+    if (description.trim().length < 10) {
+      setUploadError('Description must be at least 10 characters.');
+      return;
+    }
+    if (images.length === 0) {
+      setUploadError('Select or capture at least one photo to test image upload.');
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const created = await listingService.createListingWithImages(
+        {
+          title: title.trim(),
+          description: description.trim(),
+          category: 'Books',
+          condition: 'Like New',
+          listingType: 'FREE',
+        },
+        images
+      );
+      setUploadedListing(created);
+      setImages([]);
+    } catch (error) {
+      const apiErr = error as AppApiError;
+      setUploadError(apiErr?.message || 'Image upload failed. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   return (
     <ScreenContainer
       scrollable
+      keyboardAvoiding
       edges={['top']}
       header={
         <ScreenHeader
           title="Sell an Item"
-          subtitle="Create a student listing"
-          rightAction={<StatusBadge status="Placeholder" />}
+          subtitle="Image Upload Test Interface"
+          rightAction={<StatusBadge status="Phase 07 Test" />}
         />
       }
     >
       <View style={styles.card}>
-        <View style={styles.iconCircle}>
-          <Ionicons name="pricetag-outline" size={IconSizes.xl} color={Colors.primary} />
-        </View>
+        <BannerMessage
+          variant="info"
+          message="Temporary Phase 07 testing interface for camera/gallery selection, compression, and Cloudinary uploads. Full listing creation arrives in the next phase."
+        />
 
-        <Text style={[TextStyles.h3, styles.title]}>Listing Creation Coming Soon</Text>
-        <Text style={[TextStyles.bodySmall, styles.description]}>
-          This screen is a development placeholder for publishing campus listings. Upcoming work will add:
-        </Text>
+        <AppInput
+          label="Test Listing Title"
+          value={title}
+          onChangeText={setTitle}
+          placeholder="Enter item title"
+          editable={!isUploading}
+        />
 
-        <View style={styles.featureList}>
-          <FeatureLine text="Multiple photo selection and compression" />
-          <FeatureLine text="Categories (Books, Electronics, Furniture, Stationery, Other)" />
-          <FeatureLine text="Listing types (For Sale, Free, Exchange) and item condition" />
-          <FeatureLine text="Draft & active status management from your Dashboard" />
-        </View>
+        <AppInput
+          label="Test Description"
+          value={description}
+          onChangeText={setDescription}
+          placeholder="Describe your item"
+          multiline
+          editable={!isUploading}
+        />
 
-        <View style={styles.actions}>
-          <AppButton
-            title="Open Seller Dashboard"
-            iconName="stats-chart-outline"
-            onPress={() => router.push('/(app)/dashboard')}
-          />
-          <AppButton
-            title="Browse Sample Listings"
-            variant="outline"
-            iconName="search-outline"
-            onPress={() => router.push('/(app)/(tabs)/explore')}
-          />
-        </View>
+        <ImageUploader
+          images={images}
+          onChange={setImages}
+          maxImages={5}
+          isUploading={isUploading}
+          error={uploadError}
+        />
+
+        <AppButton
+          title={isUploading ? 'Uploading to Cloudinary...' : 'Upload Test Listing'}
+          iconName="cloud-upload-outline"
+          loading={isUploading}
+          disabled={isUploading}
+          onPress={() => void handleTestUpload()}
+        />
+
+        {uploadedListing ? (
+          <View style={styles.resultBox}>
+            <Text style={[TextStyles.h3, styles.resultTitle]}>
+              Uploaded Successfully ({uploadedListing.images.length} images)
+            </Text>
+            <Text style={styles.resultMeta}>Listing ID: {uploadedListing._id}</Text>
+            {uploadedListing.images.map((img, idx) => (
+              <View key={img.publicId || idx} style={styles.uploadedRow}>
+                <Image source={{ uri: img.url }} style={styles.uploadedThumb} />
+                <View style={styles.uploadedInfo}>
+                  <Text style={styles.uploadedLabel}>
+                    {img.isPrimary ? 'Cover Image' : `Photo ${idx + 1}`}
+                  </Text>
+                  <Text style={styles.uploadedUrl} numberOfLines={2}>
+                    {img.url}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        <AppButton
+          title="Open Seller Dashboard"
+          variant="outline"
+          iconName="stats-chart-outline"
+          onPress={() => router.push('/(app)/dashboard')}
+        />
       </View>
     </ScreenContainer>
-  );
-}
-
-function FeatureLine({ text }: { text: string }) {
-  return (
-    <View style={styles.featureRow}>
-      <Ionicons name="checkmark-circle-outline" size={IconSizes.sm + 2} color={Colors.primary} />
-      <Text style={styles.featureText}>{text}</Text>
-    </View>
   );
 }
 
@@ -76,48 +156,50 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.xl,
     borderWidth: 1,
     borderColor: Colors.border,
-    padding: Spacing.xl,
-    alignItems: 'center',
+    padding: Spacing.lg,
+    gap: Spacing.lg,
     ...Shadows.sm,
   },
-  iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: BorderRadius.full,
-    backgroundColor: Colors.primaryFaded,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.lg,
-  },
-  title: {
-    textAlign: 'center',
-    marginBottom: Spacing.xs + 2,
-  },
-  description: {
-    textAlign: 'center',
-    marginBottom: Spacing.lg,
-  },
-  featureList: {
-    width: '100%',
-    gap: Spacing.md,
+  resultBox: {
     backgroundColor: Colors.surfaceMuted,
-    padding: Spacing.lg,
     borderRadius: BorderRadius.lg,
-    marginBottom: Spacing.xl,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+    padding: Spacing.md,
+    gap: Spacing.sm,
   },
-  featureRow: {
+  resultTitle: {
+    color: Colors.success,
+  },
+  resultMeta: {
+    fontSize: Typography.sizes.xs,
+    color: Colors.textSecondary,
+  },
+  uploadedRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.sm + 2,
+    alignItems: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Colors.surface,
+    padding: Spacing.xs + 2,
+    borderRadius: BorderRadius.md,
   },
-  featureText: {
+  uploadedThumb: {
+    width: 48,
+    height: 48,
+    borderRadius: BorderRadius.sm,
+    backgroundColor: Colors.surfaceMuted,
+  },
+  uploadedInfo: {
     flex: 1,
-    fontSize: Typography.sizes.sm,
-    color: Colors.textPrimary,
-    lineHeight: 19,
+    gap: 2,
   },
-  actions: {
-    width: '100%',
-    gap: Spacing.md,
+  uploadedLabel: {
+    fontSize: Typography.sizes.xs,
+    fontWeight: Typography.weights.semibold,
+    color: Colors.textPrimary,
+  },
+  uploadedUrl: {
+    fontSize: 11,
+    color: Colors.textSecondary,
   },
 });

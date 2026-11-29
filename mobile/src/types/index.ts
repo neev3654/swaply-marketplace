@@ -1,3 +1,5 @@
+import type { Listing } from './listing';
+
 export type {
   ContactMethod,
   ContactPreferences,
@@ -29,22 +31,20 @@ export interface HealthCheckResponse {
   database?: string;
 }
 
-// Placeholder domain types for upcoming marketplace phases
-export interface Listing {
-  _id: string;
-  title: string;
-  description: string;
-  price: number;
-  category: string;
-  condition: string;
-  listingType: string;
-  status: string;
-  images: string[];
-  seller: string;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+// Listing domain types
+export type {
+  ListingCategory,
+  ListingCondition,
+  ListingType,
+  ListingStatus,
+  ListingImage,
+  SelectedUploadImage,
+  ListingSellerSummary,
+  Listing,
+  CreateListingPayload,
+  UpdateListingPayload,
+  ListingResponseData,
+} from './listing';
 
 export interface Enquiry {
   _id: string;

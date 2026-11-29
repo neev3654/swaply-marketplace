@@ -2,6 +2,7 @@ const express = require('express');
 const listingController = require('../controllers/listing.controller');
 const { authenticate, optionalAuthenticate } = require('../middleware/auth.middleware');
 const { validate, validateObjectId } = require('../middleware/validate.middleware');
+const { uploadListingImagesMiddleware } = require('../middleware/upload.middleware');
 const {
   createListingSchema,
   updateListingSchema,
@@ -30,6 +31,7 @@ router.get(
 router.post(
   '/',
   authenticate,
+  uploadListingImagesMiddleware,
   validate({ body: createListingSchema }),
   listingController.createListing
 );
@@ -46,6 +48,7 @@ router.patch(
   '/:id',
   authenticate,
   validateObjectId('id'),
+  uploadListingImagesMiddleware,
   validate({ body: updateListingSchema }),
   listingController.updateListing
 );

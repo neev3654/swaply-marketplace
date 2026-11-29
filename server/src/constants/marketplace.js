@@ -60,9 +60,16 @@ const PAGINATION = Object.freeze({
 });
 
 const LISTING_LIMITS = Object.freeze({
-  MAX_IMAGES: 6,
+  MAX_IMAGES: 5,
+  MAX_IMAGE_SIZE_BYTES: 5 * 1024 * 1024, // 5 MB per image
   MAX_PRICE_PAISE: 100_000_000, // INR 10,00,000 in paise
 });
+
+const ALLOWED_IMAGE_MIME_TYPES = Object.freeze([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+]);
 
 module.exports = {
   CATEGORIES,
@@ -71,6 +78,7 @@ module.exports = {
   LISTING_STATUSES,
   LISTING_STATUS_TRANSITIONS,
   LISTING_LIMITS,
+  ALLOWED_IMAGE_MIME_TYPES,
   ENQUIRY_STATUSES,
   SORT_OPTIONS,
   CONTACT_METHODS,

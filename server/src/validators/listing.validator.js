@@ -68,6 +68,12 @@ const createListingSchema = z
       .array(listingImageSchema)
       .max(LISTING_LIMITS.MAX_IMAGES, `Cannot attach more than ${LISTING_LIMITS.MAX_IMAGES} images`)
       .optional(),
+    primaryImageIndex: z
+      .number()
+      .int()
+      .min(0)
+      .max(LISTING_LIMITS.MAX_IMAGES - 1)
+      .optional(),
   })
   .strict()
   .superRefine((data, ctx) => {
@@ -158,11 +164,19 @@ const updateListingSchema = z
       .array(listingImageSchema)
       .max(LISTING_LIMITS.MAX_IMAGES, `Cannot attach more than ${LISTING_LIMITS.MAX_IMAGES} images`)
       .optional(),
+    primaryImageIndex: z
+      .number()
+      .int()
+      .min(0)
+      .max(LISTING_LIMITS.MAX_IMAGES - 1)
+      .optional(),
+    removeImagePublicIds: z
+      .array(z.string().trim().min(1))
+      .max(LISTING_LIMITS.MAX_IMAGES)
+      .optional(),
+    primaryImagePublicId: z.string().trim().min(1).optional(),
   })
-  .strict()
-  .refine((data) => Object.keys(data).length > 0, {
-    message: 'At least one editable listing field must be provided',
-  });
+  .strict();
 
 const updateListingStatusSchema = z
   .object({

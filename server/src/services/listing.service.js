@@ -1,8 +1,12 @@
 const Listing = require('../models/Listing');
 const User = require('../models/User');
+const mediaService = require('./media.service');
 const ApiError = require('../utils/ApiError');
 const HTTP_STATUS = require('../constants/httpStatus');
-const { LISTING_STATUS_TRANSITIONS } = require('../constants/marketplace');
+const {
+  LISTING_STATUS_TRANSITIONS,
+  LISTING_LIMITS,
+} = require('../constants/marketplace');
 const { parsePagination, buildPaginationMeta } = require('../utils/pagination');
 const { serializeListing } = require('../utils/listingSerializer');
 
@@ -114,10 +118,57 @@ function applyListingTypeRules(listing, payload) {
   }
 }
 
+function applyPrimaryImage(images = [], { primaryImagePublicId, primaryImageIndex } = {}) {
+  if (!Array.isArray(images) || images.length === 0) {
+    return [];
+  }
+
+  let targetIndex = -1;
+  if (primaryImagePublicId) {
+    targetIndex = images.findIndex((img) => img.publicId === primaryImagePublicId);
+  }
+  if (
+    targetIndex === -1 &&
+    Number.isInteger(primaryImageIndex) &&
+    primaryImageIndex >= 0 &&
+    primaryImageIndex < images.length
+  ) {
+    targetIndex = primaryImageIndex;
+  }
+  if (targetIndex === -1) {
+    targetIndex = images.findIndex((img) => Boolean(img.isPrimary));
+  }
+  if (targetIndex === -1) {
+    targetIndex = 0;
+  }
+
+  return images.map((img, idx) => ({
+    url: img.url,
+    publicId: img.publicId || '',
+    width: img.width ?? null,
+    height: img.height ?? null,
+    isPrimary: idx === targetIndex,
+  }));
+}
+
 /**
  * Create a new product listing owned by the authenticated user.
+ * Uploads any attached image files to Cloudinary and rolls them back if DB creation fails.
  */
-async function createListing(sellerId, payload) {
+async function createListing(sellerId, payload, files = []) {
+  if (files.length > LISTING_LIMITS.MAX_IMAGES) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      `A listing cannot have more than ${LISTING_LIMITS.MAX_IMAGES} images`
+    );
+  }
+
+  const uploadedImages =
+    files.length > 0 ? await mediaService.uploadListingImages(files) : [];
+
+  const combinedImages =
+    uploadedImages.length > 0 ? uploadedImages : payload.images || [];
+
   const listingData = {
     seller: sellerId,
     title: payload.title,
@@ -128,7 +179,9 @@ async function createListing(sellerId, payload) {
     price: payload.listingType === 'SALE' ? payload.price : payload.listingType === 'FREE' ? 0 : null,
     exchangePreference:
       payload.listingType === 'EXCHANGE' ? payload.exchangePreference : '',
-    images: payload.images || [],
+    images: applyPrimaryImage(combinedImages, {
+      primaryImageIndex: payload.primaryImageIndex,
+    }),
     status: 'AVAILABLE',
     isActive: true,
     statusHistory: [
@@ -141,10 +194,17 @@ async function createListing(sellerId, payload) {
     ],
   };
 
-  const listing = await Listing.create(listingData);
-  await listing.populate('seller', PUBLIC_SELLER_FIELDS);
-
-  return serializeListing(listing, { includeOwnerMeta: true });
+  try {
+    const listing = await Listing.create(listingData);
+    await listing.populate('seller', PUBLIC_SELLER_FIELDS);
+    return serializeListing(listing, { includeOwnerMeta: true });
+  } catch (error) {
+    // Prevent orphaned Cloudinary images when listing persistence fails
+    await mediaService.destroyCloudinaryAssets(
+      uploadedImages.map((img) => img.publicId)
+    );
+    throw error;
+  }
 }
 
 /**
@@ -251,9 +311,18 @@ async function getListingById(listingId, viewerId = null) {
 }
 
 /**
- * Update permitted fields on an owner's active/non-sold listing.
+ * Update permitted fields and images on an owner's active/non-sold listing.
+ * Preserves existing images unless explicitly removed, enforces max limit,
+ * rolls back newly uploaded Cloudinary assets on DB failure, and deletes removed assets on success.
  */
-async function updateListing(listingId, userId, payload) {
+async function updateListing(listingId, userId, payload, files = []) {
+  if (Object.keys(payload).length === 0 && files.length === 0) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'At least one editable listing field or image must be provided'
+    );
+  }
+
   const listing = await findOwnedListing(listingId, userId);
 
   if (listing.status === 'SOLD') {
@@ -262,16 +331,58 @@ async function updateListing(listingId, userId, payload) {
 
   applyListingTypeRules(listing, payload);
 
+  const existingImages = Array.isArray(listing.images) ? listing.images : [];
+  const removeSet = new Set(payload.removeImagePublicIds || []);
+  const removedPublicIds = existingImages
+    .filter((img) => img.publicId && removeSet.has(img.publicId))
+    .map((img) => img.publicId);
+
+  const baseImages =
+    payload.images !== undefined
+      ? payload.images
+      : existingImages.filter((img) => !img.publicId || !removeSet.has(img.publicId));
+
+  if (baseImages.length + files.length > LISTING_LIMITS.MAX_IMAGES) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      `A listing cannot have more than ${LISTING_LIMITS.MAX_IMAGES} images`
+    );
+  }
+
+  const uploadedImages =
+    files.length > 0 ? await mediaService.uploadListingImages(files) : [];
+
+  const mergedImages = applyPrimaryImage([...baseImages, ...uploadedImages], {
+    primaryImagePublicId: payload.primaryImagePublicId,
+    primaryImageIndex: payload.primaryImageIndex,
+  });
+
   for (const field of EDITABLE_LISTING_FIELDS) {
-    if (field === 'price' || field === 'exchangePreference') {
-      continue; // Handled cleanly by applyListingTypeRules
+    if (field === 'price' || field === 'exchangePreference' || field === 'images') {
+      continue;
     }
     if (payload[field] !== undefined) {
       listing[field] = payload[field];
     }
   }
 
-  await listing.save();
+  listing.images = mergedImages;
+
+  try {
+    await listing.save();
+  } catch (error) {
+    // Roll back only newly uploaded images; preserve existing ones since DB save failed
+    await mediaService.destroyCloudinaryAssets(
+      uploadedImages.map((img) => img.publicId)
+    );
+    throw error;
+  }
+
+  // Clean up explicitly removed images only after DB persistence succeeds
+  if (removedPublicIds.length > 0) {
+    await mediaService.destroyCloudinaryAssets(removedPublicIds);
+  }
+
   await listing.populate('seller', PUBLIC_SELLER_FIELDS);
 
   return serializeListing(listing, { includeOwnerMeta: true });

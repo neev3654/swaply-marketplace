@@ -65,7 +65,8 @@
 - [ ] Contact preferences and password change UI
 
 ### Product Listings (Media & Frontend)
-- [ ] Multiple image uploads (Cloudinary — Phase 07)
+- [x] Multiple image uploads (Multer memory storage + magic-byte validation + Cloudinary — Phase 07)
+- [x] Reusable mobile `ImageUploader` with Expo ImagePicker, ImageManipulator compression/resize, primary selection, and reordering
 - [ ] Frontend Create, Edit, and My Listings screens
 
 ### Marketplace Discovery

@@ -37,11 +37,14 @@ const apiClient = create({
   },
 });
 
-// Attach Bearer token to requests when authenticated
+// Attach Bearer token and let React Native set multipart boundaries for FormData
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     if (currentAuthToken && !config.headers.get('Authorization')) {
       config.headers.set('Authorization', `Bearer ${currentAuthToken}`);
+    }
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+      config.headers.delete('Content-Type');
     }
     return config;
   },

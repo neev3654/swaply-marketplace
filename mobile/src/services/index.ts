@@ -5,3 +5,4 @@ export {
   resetUnauthorizedFlag,
 } from './api';
 export { authService } from './auth.service';
+export { listingService } from './listing.service';

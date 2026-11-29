@@ -1,0 +1,93 @@
+export type ListingCategory =
+  | 'Books'
+  | 'Electronics'
+  | 'Furniture'
+  | 'Stationery'
+  | 'Other';
+
+export type ListingCondition =
+  | 'Like New'
+  | 'Excellent'
+  | 'Good'
+  | 'Fair'
+  | 'Poor';
+
+export type ListingType = 'SALE' | 'FREE' | 'EXCHANGE';
+
+export type ListingStatus = 'AVAILABLE' | 'RESERVED' | 'SOLD';
+
+export interface ListingImage {
+  url: string;
+  publicId: string;
+  width: number | null;
+  height: number | null;
+  isPrimary: boolean;
+}
+
+export interface SelectedUploadImage {
+  id: string;
+  uri: string;
+  fileName: string;
+  mimeType: string;
+  width?: number;
+  height?: number;
+  publicId?: string;
+  isExisting?: boolean;
+  isPrimary: boolean;
+}
+
+export interface ListingSellerSummary {
+  _id: string;
+  name: string;
+  college: string;
+  profilePicture: string;
+  bio: string;
+  email?: string;
+  phone?: string;
+}
+
+export interface Listing {
+  _id: string;
+  seller: ListingSellerSummary | string;
+  title: string;
+  description: string;
+  category: ListingCategory;
+  condition: ListingCondition;
+  listingType: ListingType;
+  price: number | null;
+  exchangePreference: string;
+  images: ListingImage[];
+  status: ListingStatus;
+  isActive: boolean;
+  reservedFor: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateListingPayload {
+  title: string;
+  description: string;
+  category: ListingCategory;
+  condition: ListingCondition;
+  listingType: ListingType;
+  price?: number | null;
+  exchangePreference?: string;
+  primaryImageIndex?: number;
+}
+
+export interface UpdateListingPayload {
+  title?: string;
+  description?: string;
+  category?: ListingCategory;
+  condition?: ListingCondition;
+  listingType?: ListingType;
+  price?: number | null;
+  exchangePreference?: string;
+  removeImagePublicIds?: string[];
+  primaryImageIndex?: number;
+  primaryImagePublicId?: string;
+}
+
+export interface ListingResponseData {
+  listing: Listing;
+}

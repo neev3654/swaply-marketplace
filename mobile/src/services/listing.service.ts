@@ -148,6 +148,14 @@ export const listingService = {
     return response.data.data.listing;
   },
 
+  async getSimilarListings(listingId: string, limit = 6): Promise<Listing[]> {
+    const response = await apiClient.get<ApiSuccessResponse<ListingsListResponseData>>(
+      `/listings/${listingId}/similar`,
+      { params: { limit } }
+    );
+    return response.data.data.listings;
+  },
+
   async updateListingWithImages(
     listingId: string,
     payload: UpdateListingPayload,

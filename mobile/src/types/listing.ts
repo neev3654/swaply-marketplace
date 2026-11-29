@@ -44,6 +44,22 @@ export interface ListingSellerSummary {
   bio: string;
   email?: string;
   phone?: string;
+  contactPreferences?: {
+    showEmail: boolean;
+    showPhone: boolean;
+    preferredMethod: 'in_app' | 'email' | 'phone';
+  };
+  createdAt?: string;
+}
+
+export interface SellerProfileStats {
+  activeListings: number;
+  soldListings: number;
+}
+
+export interface SellerProfileResponseData {
+  seller: ListingSellerSummary;
+  stats: SellerProfileStats;
 }
 
 export interface Listing {

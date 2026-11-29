@@ -6,3 +6,4 @@ export {
 } from './api';
 export { authService } from './auth.service';
 export { listingService, listingToCardItem } from './listing.service';
+export { userService } from './user.service';

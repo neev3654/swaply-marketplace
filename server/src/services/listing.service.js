@@ -546,11 +546,87 @@ async function softDeleteListing(listingId, userId) {
   };
 }
 
+function scoreSimilarListing(candidate, target) {
+  let score = 0;
+
+  if (candidate.category === target.category) score += 10;
+  if (candidate.listingType === target.listingType) score += 4;
+  if (candidate.condition === target.condition) score += 2;
+  if (candidate.status === 'AVAILABLE') score += 1;
+
+  const targetTokens = new Set(
+    String(target.title || '')
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((t) => t.length >= 3)
+  );
+  const candidateTokens = String(candidate.title || '')
+    .toLowerCase()
+    .split(/\s+/);
+
+  for (const token of candidateTokens) {
+    if (targetTokens.has(token)) {
+      score += 3;
+    }
+  }
+
+  if (
+    target.listingType === 'SALE' &&
+    candidate.listingType === 'SALE' &&
+    typeof target.price === 'number' &&
+    target.price > 0 &&
+    typeof candidate.price === 'number'
+  ) {
+    const diffRatio = Math.abs(candidate.price - target.price) / target.price;
+    if (diffRatio <= 0.4) score += 3;
+  }
+
+  return score;
+}
+
+/**
+ * Retrieve similar active, available/reserved listings for a given listing ID.
+ */
+async function getSimilarListings(listingId, rawLimit = 6) {
+  const target = await Listing.findOne({ _id: listingId, deletedAt: null });
+
+  if (!target || !target.isActive) {
+    throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Listing not found');
+  }
+
+  const parsedLimit = Number.parseInt(rawLimit, 10);
+  const limit = Number.isInteger(parsedLimit)
+    ? Math.min(Math.max(parsedLimit, 1), 12)
+    : 6;
+
+  const candidates = await Listing.find({
+    _id: { $ne: target._id },
+    deletedAt: null,
+    isActive: true,
+    status: { $in: ['AVAILABLE', 'RESERVED'] },
+  })
+    .sort({ createdAt: -1, _id: -1 })
+    .skip(0)
+    .limit(60)
+    .populate('seller', PUBLIC_SELLER_FIELDS);
+
+  const ranked = [...candidates]
+    .sort((a, b) => {
+      const scoreDiff = scoreSimilarListing(b, target) - scoreSimilarListing(a, target);
+      if (scoreDiff !== 0) return scoreDiff;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    })
+    .slice(0, limit);
+
+  return ranked.map((item) => serializeListing(item));
+}
+
 module.exports = {
   createListing,
   discoverListings,
   getMyListings,
   getListingById,
+  getSimilarListings,
   updateListing,
   updateListingStatus,
   updateListingVisibility,

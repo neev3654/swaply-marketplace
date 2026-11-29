@@ -51,6 +51,8 @@ export type {
   UpdateListingVisibilityPayload,
   SortOption,
   DiscoverListingsQuery,
+  SellerProfileStats,
+  SellerProfileResponseData,
 } from './listing';
 
 export interface Enquiry {

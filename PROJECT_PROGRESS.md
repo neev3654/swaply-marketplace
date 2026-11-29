@@ -75,8 +75,8 @@
 - [x] Filter by category, price range, condition, and listing type (`FilterSortModal`)
 - [x] Sort (`newest`, `oldest`, `price_asc`, `price_desc`, `relevance`)
 - [x] Server-side pagination and infinite scrolling with `FlatList`
-- [ ] Product details and similar listings
-- [ ] Seller profiles
+- [x] Product details with swipeable gallery, owner/buyer actions, and similar listings (Phase 10)
+- [x] Public seller profiles with privacy-controlled contact options and active listings (Phase 10)
 
 ### Enquiries & Offers
 - [ ] Submit structured enquiries

@@ -66,6 +66,22 @@ const getListingById = asyncHandler(async (req, res) => {
 });
 
 /**
+ * GET /api/v1/listings/:id/similar
+ */
+const getSimilarListings = asyncHandler(async (req, res) => {
+  const listings = await listingService.getSimilarListings(
+    req.validated.params.id,
+    req.query?.limit
+  );
+
+  return sendSuccess(res, {
+    statusCode: HTTP_STATUS.OK,
+    message: 'Similar listings retrieved successfully',
+    data: { listings },
+  });
+});
+
+/**
  * PATCH /api/v1/listings/:id
  */
 const updateListing = asyncHandler(async (req, res) => {
@@ -138,6 +154,7 @@ module.exports = {
   getListings,
   getMyListings,
   getListingById,
+  getSimilarListings,
   updateListing,
   deleteListing,
   updateListingStatus,

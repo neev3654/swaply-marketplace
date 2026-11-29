@@ -38,6 +38,12 @@ router.post(
 
 // Dynamic :id routes
 router.get(
+  '/:id/similar',
+  validateObjectId('id'),
+  listingController.getSimilarListings
+);
+
+router.get(
   '/:id',
   validateObjectId('id'),
   optionalAuthenticate,

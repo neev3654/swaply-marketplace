@@ -110,6 +110,10 @@ npm run lint
   - `DELETE /api/v1/listings/:id` — Soft-delete/archive an owner's listing
   - `PATCH /api/v1/listings/:id/status` — Transition listing status (`AVAILABLE` ↔ `RESERVED` → `SOLD`)
   - `PATCH /api/v1/listings/:id/visibility` — Activate or deactivate a listing (`isActive`)
+  - `GET /api/v1/listings/:id/similar` — Recommend similar active listings
+- **Seller Profile Endpoints**:
+  - `GET /api/v1/users/:id` — Public seller profile, permitted contact info, and aggregate stats
+  - `GET /api/v1/users/:id/listings` — Paginated active listings owned by the seller
 - **Consistent JSON Envelope**:
   - Success: `{ "success": true, "message": "...", "data": ..., "meta": ... }`
   - Error: `{ "success": false, "message": "...", "errors": [{ "field": "...", "message": "..." }] }`

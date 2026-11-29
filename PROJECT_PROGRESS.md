@@ -51,18 +51,22 @@
 - [x] Stack placeholder routes for `listings/[id]`, `listings/edit/[id]`, `sellers/[id]`, `dashboard`, `enquiries`, and `notifications`
 - [x] Refactored Login and Register screens onto the centralized design system
 
+### Product Listings Backend (Phase 06)
+- [x] Mongoose `Listing` model with seller reference, integer-paise pricing (`SALE`, `FREE`, `EXCHANGE`), image metadata schema, soft deletion, status history, and database indexes
+- [x] Listing-type-aware Zod validation and merged-state update validation
+- [x] Complete REST APIs under `/api/v1/listings` (CRUD, `/mine`, status lifecycle transitions, visibility toggle)
+- [x] Strict ownership enforcement, private/inactive visibility protection, and sanitized seller serialization
+- [x] Automated listing test suite covering all listing types, transitions, pagination, and authorization (`40/40` backend tests passing)
+
 ## Pending Features
 
 ### User Profile Management (Frontend)
 - [ ] Profile viewing and editing screens
 - [ ] Contact preferences and password change UI
 
-### Product Listings
-- [ ] Create, read, update, delete listings
-- [ ] Multiple image uploads
-- [ ] Categories, conditions, listing types
-- [ ] Listing statuses (Available, Reserved, Sold)
-- [ ] Activate/deactivate listings
+### Product Listings (Media & Frontend)
+- [ ] Multiple image uploads (Cloudinary — Phase 07)
+- [ ] Frontend Create, Edit, and My Listings screens
 
 ### Marketplace Discovery
 - [ ] Browse listings

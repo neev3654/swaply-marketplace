@@ -101,6 +101,15 @@ npm run lint
   - `GET /api/v1/auth/me` — Fetch the authenticated user's profile (`Authorization: Bearer <token>`)
   - `PATCH /api/v1/auth/me` — Update permitted profile fields and contact preferences
   - `PATCH /api/v1/auth/password` — Verify current password, update password, and invalidate older JWT sessions
+- **Listing Endpoints**:
+  - `POST /api/v1/listings` — Create a new listing (`SALE`, `FREE`, or `EXCHANGE`; prices stored as integer paise)
+  - `GET /api/v1/listings` — Paginated marketplace discovery (excludes sold, inactive, and soft-deleted listings)
+  - `GET /api/v1/listings/mine` — Paginated list of the authenticated user's non-deleted listings
+  - `GET /api/v1/listings/:id` — Fetch a listing (inactive listings visible only to their owner)
+  - `PATCH /api/v1/listings/:id` — Update an owner's non-sold listing
+  - `DELETE /api/v1/listings/:id` — Soft-delete/archive an owner's listing
+  - `PATCH /api/v1/listings/:id/status` — Transition listing status (`AVAILABLE` ↔ `RESERVED` → `SOLD`)
+  - `PATCH /api/v1/listings/:id/visibility` — Activate or deactivate a listing (`isActive`)
 - **Consistent JSON Envelope**:
   - Success: `{ "success": true, "message": "...", "data": ..., "meta": ... }`
   - Error: `{ "success": false, "message": "...", "errors": [{ "field": "...", "message": "..." }] }`

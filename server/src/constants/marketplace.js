@@ -9,24 +9,30 @@ const CATEGORIES = Object.freeze([
 ]);
 
 const CONDITIONS = Object.freeze([
-  'New',
   'Like New',
+  'Excellent',
   'Good',
   'Fair',
   'Poor',
 ]);
 
 const LISTING_TYPES = Object.freeze([
-  'For Sale',
-  'Free',
-  'Exchange',
+  'SALE',
+  'FREE',
+  'EXCHANGE',
 ]);
 
 const LISTING_STATUSES = Object.freeze([
-  'Available',
-  'Reserved',
-  'Sold',
+  'AVAILABLE',
+  'RESERVED',
+  'SOLD',
 ]);
+
+const LISTING_STATUS_TRANSITIONS = Object.freeze({
+  AVAILABLE: Object.freeze(['RESERVED', 'SOLD']),
+  RESERVED: Object.freeze(['AVAILABLE', 'SOLD']),
+  SOLD: Object.freeze([]),
+});
 
 const ENQUIRY_STATUSES = Object.freeze([
   'Pending',
@@ -53,11 +59,18 @@ const PAGINATION = Object.freeze({
   MAX_LIMIT: 50,
 });
 
+const LISTING_LIMITS = Object.freeze({
+  MAX_IMAGES: 6,
+  MAX_PRICE_PAISE: 100_000_000, // INR 10,00,000 in paise
+});
+
 module.exports = {
   CATEGORIES,
   CONDITIONS,
   LISTING_TYPES,
   LISTING_STATUSES,
+  LISTING_STATUS_TRANSITIONS,
+  LISTING_LIMITS,
   ENQUIRY_STATUSES,
   SORT_OPTIONS,
   CONTACT_METHODS,

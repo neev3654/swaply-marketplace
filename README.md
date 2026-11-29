@@ -118,6 +118,12 @@ npm run lint
   - `GET /api/v1/favorites` — Paginated saved listings for the authenticated user (with privacy-safe unavailable state)
   - `POST /api/v1/favorites/:listingId` — Idempotently save an active listing
   - `DELETE /api/v1/favorites/:listingId` — Idempotently remove a saved listing
+- **Enquiry & Reservation Endpoints**:
+  - `POST /api/v1/enquiries` — Submit `GENERAL`, `OFFER`, `FREE_REQUEST`, or `EXCHANGE_PROPOSAL` on an `AVAILABLE` listing
+  - `GET /api/v1/enquiries/sent` & `GET /api/v1/enquiries/received` — Paginated enquiry histories with `status` & `enquiryType` filters
+  - `GET /api/v1/enquiries/:id` — Private enquiry details (buyer or seller only)
+  - `PATCH /api/v1/enquiries/:id/respond` — Seller `ACCEPT` / `REJECT` (`ACCEPT` on transactional types atomically reserves the listing; `GENERAL` does not reserve)
+  - `PATCH /api/v1/enquiries/:id/cancel` — Buyer cancels `PENDING` or `ACCEPTED` transactional enquiry (releasing `RESERVED` listing back to `AVAILABLE`)
 - **Consistent JSON Envelope**:
   - Success: `{ "success": true, "message": "...", "data": ..., "meta": ... }`
   - Error: `{ "success": false, "message": "...", "errors": [{ "field": "...", "message": "..." }] }`

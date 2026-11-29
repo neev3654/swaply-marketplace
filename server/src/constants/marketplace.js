@@ -34,10 +34,33 @@ const LISTING_STATUS_TRANSITIONS = Object.freeze({
   SOLD: Object.freeze([]),
 });
 
+const ENQUIRY_TYPES = Object.freeze([
+  'GENERAL',
+  'OFFER',
+  'FREE_REQUEST',
+  'EXCHANGE_PROPOSAL',
+]);
+
+const TRANSACTIONAL_ENQUIRY_TYPES = Object.freeze([
+  'OFFER',
+  'FREE_REQUEST',
+  'EXCHANGE_PROPOSAL',
+]);
+
 const ENQUIRY_STATUSES = Object.freeze([
-  'Pending',
-  'Accepted',
-  'Rejected',
+  'PENDING',
+  'ACCEPTED',
+  'REJECTED',
+  'CANCELLED',
+]);
+
+const NOTIFICATION_TYPES = Object.freeze([
+  'ENQUIRY_RECEIVED',
+  'ENQUIRY_ACCEPTED',
+  'ENQUIRY_REJECTED',
+  'ENQUIRY_CANCELLED',
+  'LISTING_RESERVED',
+  'LISTING_SOLD',
 ]);
 
 const SORT_OPTIONS = Object.freeze([
@@ -80,7 +103,10 @@ module.exports = {
   LISTING_STATUS_TRANSITIONS,
   LISTING_LIMITS,
   ALLOWED_IMAGE_MIME_TYPES,
+  ENQUIRY_TYPES,
+  TRANSACTIONAL_ENQUIRY_TYPES,
   ENQUIRY_STATUSES,
+  NOTIFICATION_TYPES,
   SORT_OPTIONS,
   CONTACT_METHODS,
   PAGINATION,

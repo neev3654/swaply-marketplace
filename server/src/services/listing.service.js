@@ -1,5 +1,7 @@
+const mongoose = require('mongoose');
 const Listing = require('../models/Listing');
 const User = require('../models/User');
+const Enquiry = require('../models/Enquiry');
 const mediaService = require('./media.service');
 const ApiError = require('../utils/ApiError');
 const HTTP_STATUS = require('../constants/httpStatus');
@@ -499,6 +501,23 @@ async function updateListingStatus(listingId, userId, { status, reservedFor, not
   });
 
   await listing.save();
+
+  if (
+    status === 'SOLD' &&
+    (mongoose.connection.readyState === 1 || Enquiry.updateMany.isTestStub)
+  ) {
+    await Enquiry.updateMany(
+      { listing: listing._id, status: 'PENDING' },
+      {
+        $set: {
+          status: 'REJECTED',
+          sellerResponse: 'Listing was marked as sold',
+          respondedAt: new Date(),
+        },
+      }
+    );
+  }
+
   await listing.populate('seller', PUBLIC_SELLER_FIELDS);
 
   return serializeListing(listing, { includeOwnerMeta: true });

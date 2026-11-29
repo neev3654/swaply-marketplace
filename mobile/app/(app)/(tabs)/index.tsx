@@ -1,22 +1,24 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
+  FlatList,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  BannerMessage,
   BrandLogo,
   CategoryCard,
+  EmptyState,
+  ErrorState,
   ProductCard,
+  ProductCardSkeleton,
   ScreenContainer,
   SearchBar,
   SectionHeader,
-  StatusBadge,
   type ProductCardItem,
 } from '@/components';
 import {
@@ -28,27 +30,85 @@ import {
   Spacing,
   Typography,
 } from '@/constants';
-import { SAMPLE_LISTINGS } from '@/data/mockMarketplace';
 import { useAuth } from '@/hooks';
-import { TextStyles } from '@/utils';
+import { listingService, listingToCardItem } from '@/services';
+import { parseApiError, TextStyles } from '@/utils';
 
 export default function HomeTabScreen() {
   const { user } = useAuth();
   const router = useRouter();
-  const [savedIds, setSavedIds] = useState<string[]>(['sample-2']);
+
+  const [listings, setListings] = useState<ProductCardItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
 
   const firstName = user?.name?.trim().split(/\s+/)[0] || 'Student';
 
-  const handleToggleSave = (item: ProductCardItem) => {
+  const loadFeed = useCallback(async (silent = false) => {
+    if (!silent) setIsLoading(true);
+    setLoadError(null);
+
+    try {
+      const result = await listingService.discoverListings({
+        page: 1,
+        limit: 12,
+        sort: 'newest',
+      });
+      setListings(result.listings.map(listingToCardItem));
+    } catch (error) {
+      const parsed = parseApiError(error);
+      setLoadError(parsed.message || 'Unable to load marketplace listings.');
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        if (active) {
+          await loadFeed(listings.length > 0);
+        }
+      })();
+      return () => {
+        active = false;
+      };
+    }, [loadFeed, listings.length])
+  );
+
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    void loadFeed(true);
+  };
+
+  const handleToggleSave = useCallback((item: ProductCardItem) => {
     setSavedIds((prev) =>
       prev.includes(item._id)
         ? prev.filter((id) => id !== item._id)
         : [...prev, item._id]
     );
-  };
+  }, []);
+
+  const handleOpenListing = useCallback(
+    (item: ProductCardItem) => {
+      router.push(`/(app)/listings/${item._id}`);
+    },
+    [router]
+  );
+
+  const recentListings = listings.slice(0, 6);
 
   return (
-    <ScreenContainer scrollable edges={['top']}>
+    <ScreenContainer
+      scrollable
+      edges={['top']}
+      refreshing={isRefreshing}
+      onRefresh={handleRefresh}
+    >
       {/* Top Bar */}
       <View style={styles.topBar}>
         <View style={styles.brandRow}>
@@ -97,15 +157,15 @@ export default function HomeTabScreen() {
       <View style={styles.quickRow}>
         <TouchableOpacity
           style={styles.quickCard}
-          onPress={() => router.push('/(app)/dashboard')}
+          onPress={() => router.push('/(app)/listings/mine')}
           activeOpacity={0.8}
         >
           <View style={styles.quickIcon}>
-            <Ionicons name="stats-chart-outline" size={IconSizes.md} color={Colors.primary} />
+            <Ionicons name="pricetags-outline" size={IconSizes.md} color={Colors.primary} />
           </View>
           <View style={styles.quickText}>
-            <Text style={styles.quickTitle}>Dashboard</Text>
-            <Text style={styles.quickSub}>Listings & stats</Text>
+            <Text style={styles.quickTitle}>My Listings</Text>
+            <Text style={styles.quickSub}>Manage items</Text>
           </View>
         </TouchableOpacity>
 
@@ -123,78 +183,100 @@ export default function HomeTabScreen() {
           </View>
           <View style={styles.quickText}>
             <Text style={styles.quickTitle}>Enquiries</Text>
-            <Text style={styles.quickSub}>Offers & replies</Text>
+            <Text style={styles.quickSub}>Offers & chats</Text>
           </View>
         </TouchableOpacity>
       </View>
 
-      {/* Categories Strip */}
-      <View style={styles.section}>
-        <SectionHeader
-          title="Browse Categories"
-          actionLabel="Explore"
-          onActionPress={() => router.push('/(app)/(tabs)/explore')}
-        />
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoryList}
-        >
-          {CATEGORIES.map((category) => (
-            <CategoryCard
-              key={category}
-              label={category}
-              variant="tile"
-              onPress={() =>
-                router.push({
-                  pathname: '/(app)/(tabs)/explore',
-                  params: { category },
-                })
-              }
-            />
-          ))}
-        </ScrollView>
-      </View>
+      {/* Category Shortcuts */}
+      <SectionHeader
+        title="Categories"
+        actionLabel="Explore all"
+        onActionPress={() => router.push('/(app)/(tabs)/explore')}
+      />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.horizontalRow}
+        style={styles.sectionBlock}
+      >
+        {CATEGORIES.map((category) => (
+          <CategoryCard
+            key={category}
+            label={category}
+            onPress={() =>
+              router.push({
+                pathname: '/(app)/(tabs)/explore',
+                params: { category },
+              })
+            }
+          />
+        ))}
+      </ScrollView>
 
-      {/* Sample Listings Preview */}
-      <View style={styles.section}>
-        <View style={styles.previewHeader}>
+      {isLoading ? (
+        <View style={styles.skeletonGrid}>
+          <View style={styles.gridItem}>
+            <ProductCardSkeleton />
+          </View>
+          <View style={styles.gridItem}>
+            <ProductCardSkeleton />
+          </View>
+        </View>
+      ) : loadError ? (
+        <ErrorState message={loadError} onRetry={() => void loadFeed()} />
+      ) : listings.length === 0 ? (
+        <EmptyState
+          icon="storefront-outline"
+          title="No listings posted yet"
+          description="Be the first student on campus to list a textbook, gadget, or dorm item."
+          actionLabel="Sell an Item"
+          onActionPress={() => router.push('/(app)/(tabs)/sell')}
+        />
+      ) : (
+        <>
           <SectionHeader
-            title="Campus Feed Preview"
-            subtitle="Sample items showcasing card design"
-            actionLabel="See all"
+            title="Recently Added"
+            actionLabel="See more"
             onActionPress={() => router.push('/(app)/(tabs)/explore')}
           />
-        </View>
-
-        <BannerMessage
-          variant="info"
-          message="These listings use local development sample data to preview the UI. Live listings API integration will be added next."
-        />
-
-        <View style={styles.grid}>
-          {SAMPLE_LISTINGS.map((item) => (
-            <View key={item._id} style={styles.gridItem}>
+          <FlatList
+            horizontal
+            data={recentListings}
+            keyExtractor={(item) => item._id}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.horizontalRow}
+            style={styles.sectionBlock}
+            renderItem={({ item }) => (
               <ProductCard
                 item={item}
-                layout="grid"
                 isSaved={savedIds.includes(item._id)}
+                onPress={handleOpenListing}
                 onToggleSave={handleToggleSave}
-                onPress={(selected) =>
-                  router.push({
-                    pathname: '/(app)/listings/[id]',
-                    params: { id: selected._id },
-                  })
-                }
+                style={styles.horizontalCard}
               />
-            </View>
-          ))}
-        </View>
+            )}
+          />
 
-        <View style={styles.devFooter}>
-          <StatusBadge status="Placeholder" label="UI & Navigation Preview" />
-        </View>
-      </View>
+          <SectionHeader
+            title="Available on Campus"
+            actionLabel="Browse all"
+            onActionPress={() => router.push('/(app)/(tabs)/explore')}
+          />
+          <View style={styles.grid}>
+            {listings.map((item) => (
+              <ProductCard
+                key={item._id}
+                item={item}
+                isSaved={savedIds.includes(item._id)}
+                onPress={handleOpenListing}
+                onToggleSave={handleToggleSave}
+                style={styles.gridItem}
+              />
+            ))}
+          </View>
+        </>
+      )}
     </ScreenContainer>
   );
 }
@@ -205,13 +287,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: Spacing.lg,
-    gap: Spacing.md,
   },
   brandRow: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.md,
+    flex: 1,
   },
   greetingBlock: {
     flex: 1,
@@ -219,18 +300,17 @@ const styles = StyleSheet.create({
   collegeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs,
+    gap: 4,
     marginTop: 2,
   },
   collegeText: {
-    fontSize: Typography.sizes.xs + 1,
-    color: Colors.primary,
-    fontWeight: Typography.weights.medium,
+    fontSize: Typography.sizes.xs,
+    color: Colors.textSecondary,
     flex: 1,
   },
   iconButton: {
-    width: 44,
-    height: 44,
+    width: 42,
+    height: 42,
     borderRadius: BorderRadius.full,
     backgroundColor: Colors.surface,
     borderWidth: 1,
@@ -260,8 +340,8 @@ const styles = StyleSheet.create({
     ...Shadows.sm,
   },
   quickIcon: {
-    width: 38,
-    height: 38,
+    width: 40,
+    height: 40,
     borderRadius: BorderRadius.md,
     backgroundColor: Colors.primaryFaded,
     alignItems: 'center',
@@ -275,35 +355,33 @@ const styles = StyleSheet.create({
   },
   quickTitle: {
     fontSize: Typography.sizes.sm,
-    fontWeight: Typography.weights.bold,
+    fontWeight: Typography.weights.semibold,
     color: Colors.textPrimary,
   },
   quickSub: {
     fontSize: Typography.sizes.xs,
     color: Colors.textSecondary,
-    marginTop: 1,
   },
-  section: {
+  sectionBlock: {
     marginBottom: Spacing.xl,
   },
-  categoryList: {
-    gap: Spacing.sm + 2,
+  horizontalRow: {
+    gap: Spacing.md,
     paddingRight: Spacing.sm,
   },
-  previewHeader: {
-    marginBottom: 0,
+  horizontalCard: {
+    width: 172,
+  },
+  skeletonGrid: {
+    flexDirection: 'row',
+    gap: Spacing.md,
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
     gap: Spacing.md,
   },
   gridItem: {
     width: '48%',
-  },
-  devFooter: {
-    marginTop: Spacing.lg,
-    alignItems: 'center',
   },
 });

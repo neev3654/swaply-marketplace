@@ -194,13 +194,36 @@ const updateListingVisibilitySchema = z
   })
   .strict();
 
-const discoverListingsQuerySchema = paginationQuerySchema.extend({
-  category: z.enum(CATEGORIES).optional(),
-  condition: z.enum(CONDITIONS).optional(),
-  listingType: z.enum(LISTING_TYPES).optional(),
-  search: z.string().trim().max(100, 'Search query cannot exceed 100 characters').optional(),
-  sort: z.enum(SORT_OPTIONS).default('newest'),
-});
+const discoverListingsQuerySchema = paginationQuerySchema
+  .extend({
+    category: z.enum(CATEGORIES).optional(),
+    condition: z.enum(CONDITIONS).optional(),
+    listingType: z.enum(LISTING_TYPES).optional(),
+    minPrice: z.coerce
+      .number()
+      .int('minPrice must be an integer in paise')
+      .min(0, 'minPrice cannot be negative')
+      .max(LISTING_LIMITS.MAX_PRICE_PAISE)
+      .optional(),
+    maxPrice: z.coerce
+      .number()
+      .int('maxPrice must be an integer in paise')
+      .min(0, 'maxPrice cannot be negative')
+      .max(LISTING_LIMITS.MAX_PRICE_PAISE)
+      .optional(),
+    search: z.string().trim().max(100, 'Search query cannot exceed 100 characters').optional(),
+    sort: z.enum(SORT_OPTIONS).default('newest'),
+  })
+  .refine(
+    (data) =>
+      data.minPrice === undefined ||
+      data.maxPrice === undefined ||
+      data.minPrice <= data.maxPrice,
+    {
+      message: 'minPrice cannot be greater than maxPrice',
+      path: ['minPrice'],
+    }
+  );
 
 const myListingsQuerySchema = paginationQuerySchema.extend({
   status: z.enum(LISTING_STATUSES).optional(),

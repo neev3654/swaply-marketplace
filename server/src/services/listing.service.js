@@ -30,15 +30,45 @@ function escapeRegex(value) {
 
 function getSortOrder(sort) {
   switch (sort) {
+    case 'oldest':
+      return { createdAt: 1, _id: 1 };
     case 'price_asc':
-      return { price: 1, createdAt: -1 };
+      return { price: 1, createdAt: -1, _id: -1 };
     case 'price_desc':
-      return { price: -1, createdAt: -1 };
+      return { price: -1, createdAt: -1, _id: -1 };
     case 'relevance':
     case 'newest':
     default:
-      return { createdAt: -1 };
+      return { createdAt: -1, _id: -1 };
   }
+}
+
+/**
+ * Compute deterministic search relevance score for a listing against a query string.
+ */
+function scoreListingRelevance(listing, rawQuery) {
+  const query = rawQuery.trim().toLowerCase();
+  const title = String(listing.title || '').toLowerCase();
+  const description = String(listing.description || '').toLowerCase();
+  const tokens = query.split(/\s+/).filter((t) => t.length >= 2);
+
+  let score = 0;
+
+  if (title.startsWith(query)) score += 15;
+  else if (title.includes(query)) score += 10;
+
+  if (description.includes(query)) score += 3;
+
+  for (const token of tokens) {
+    if (title.includes(token)) score += 4;
+    if (description.includes(token)) score += 1;
+  }
+
+  if (listing.status === 'AVAILABLE') {
+    score += 2;
+  }
+
+  return score;
 }
 
 /**
@@ -231,9 +261,47 @@ async function discoverListings(query = {}) {
     filter.listingType = query.listingType;
   }
 
+  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+    const priceRange = {};
+    if (query.minPrice !== undefined) {
+      priceRange.$gte = query.minPrice;
+    }
+    if (query.maxPrice !== undefined) {
+      priceRange.$lte = query.maxPrice;
+    }
+    filter.price = priceRange;
+  }
+
   if (query.search) {
     const safePattern = new RegExp(escapeRegex(query.search), 'i');
     filter.$or = [{ title: safePattern }, { description: safePattern }];
+  }
+
+  // Real relevance ranking when sort=relevance and a search query is provided
+  if (query.sort === 'relevance' && query.search) {
+    const [candidates, total] = await Promise.all([
+      Listing.find(filter)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(0)
+        .limit(500)
+        .populate('seller', PUBLIC_SELLER_FIELDS),
+      Listing.countDocuments(filter),
+    ]);
+
+    const ranked = [...candidates].sort((a, b) => {
+      const scoreDiff =
+        scoreListingRelevance(b, query.search) - scoreListingRelevance(a, query.search);
+      if (scoreDiff !== 0) return scoreDiff;
+      const timeDiff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      if (timeDiff !== 0) return timeDiff;
+      return String(b._id).localeCompare(String(a._id));
+    });
+
+    const paged = ranked.slice(skip, skip + limit);
+    return {
+      listings: paged.map((item) => serializeListing(item)),
+      meta: buildPaginationMeta({ page, limit, total }),
+    };
   }
 
   const sortOrder = getSortOrder(query.sort);

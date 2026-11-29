@@ -118,6 +118,25 @@ export interface UpdateListingStatusPayload {
   note?: string;
 }
 
+export type SortOption =
+  | 'newest'
+  | 'oldest'
+  | 'price_asc'
+  | 'price_desc'
+  | 'relevance';
+
+export interface DiscoverListingsQuery {
+  page?: number;
+  limit?: number;
+  category?: ListingCategory;
+  condition?: ListingCondition;
+  listingType?: ListingType;
+  minPrice?: number;
+  maxPrice?: number;
+  search?: string;
+  sort?: SortOption;
+}
+
 export interface UpdateListingVisibilityPayload {
   isActive: boolean;
 }

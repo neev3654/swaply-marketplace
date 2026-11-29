@@ -49,6 +49,8 @@ export type {
   PaginationMeta,
   UpdateListingStatusPayload,
   UpdateListingVisibilityPayload,
+  SortOption,
+  DiscoverListingsQuery,
 } from './listing';
 
 export interface Enquiry {

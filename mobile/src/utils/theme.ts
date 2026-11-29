@@ -168,12 +168,19 @@ export function getStatusTheme(status: BadgeStatusKey | string): StatusTheme {
   };
 }
 
-export function formatListingPrice(price: number, listingType?: string): string {
-  if (listingType === 'Free' || price === 0) {
+export function formatListingPrice(price: number | null, listingType?: string): string {
+  if (listingType === 'FREE' || listingType === 'Free' || price === 0) {
     return 'Free';
   }
-  if (listingType === 'Exchange') {
-    return price > 0 ? `Exchange · ₹${price.toLocaleString('en-IN')}` : 'Exchange';
+  if (listingType === 'EXCHANGE' || listingType === 'Exchange') {
+    return 'Exchange';
   }
-  return `₹${price.toLocaleString('en-IN')}`;
+  if (typeof price !== 'number' || Number.isNaN(price)) {
+    return '—';
+  }
+  // Backend stores prices in integer paise (1 INR = 100 paise)
+  const rupees = price / 100;
+  return `₹${rupees.toLocaleString('en-IN', {
+    maximumFractionDigits: Number.isInteger(rupees) ? 0 : 2,
+  })}`;
 }

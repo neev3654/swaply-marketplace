@@ -69,12 +69,12 @@
 - [x] Reusable mobile `ImageUploader` with Expo ImagePicker, ImageManipulator compression/resize, primary selection, and reordering
 - [x] Create, Edit, and My Listings screens with dynamic `SALE` / `FREE` / `EXCHANGE` fields, preview modal, lifecycle actions, and unsaved-changes guard (Phase 08)
 
-### Marketplace Discovery
-- [ ] Browse listings
-- [ ] Search by title and description
-- [ ] Filter by category, price, condition, type
-- [ ] Sort (newest, price, relevance)
-- [ ] Server-side pagination
+### Marketplace Discovery (Phase 09)
+- [x] Browse live MongoDB listings on Home and Explore screens
+- [x] Debounced search by title and description with stale-response protection
+- [x] Filter by category, price range, condition, and listing type (`FilterSortModal`)
+- [x] Sort (`newest`, `oldest`, `price_asc`, `price_desc`, `relevance`)
+- [x] Server-side pagination and infinite scrolling with `FlatList`
 - [ ] Product details and similar listings
 - [ ] Seller profiles
 

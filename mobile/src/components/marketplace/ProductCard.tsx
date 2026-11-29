@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import {
   Image,
   StyleSheet,
@@ -41,7 +41,7 @@ const PLACEHOLDER_ICON_MAP: Record<string, keyof typeof Ionicons.glyphMap> = {
   Other: 'cube-outline',
 };
 
-export function ProductCard({
+function ProductCardComponent({
   item,
   layout = 'grid',
   isSaved = false,
@@ -51,7 +51,8 @@ export function ProductCard({
 }: ProductCardProps) {
   const placeholderIcon = PLACEHOLDER_ICON_MAP[item.category] || 'cube-outline';
   const formattedPrice = formatListingPrice(item.price, item.listingType);
-  const showStatusBadge = item.status !== 'Available';
+  const showStatusBadge =
+    item.status !== 'Available' && item.status !== 'AVAILABLE';
 
   if (layout === 'list') {
     return (
@@ -155,6 +156,8 @@ export function ProductCard({
     </TouchableOpacity>
   );
 }
+
+export const ProductCard = memo(ProductCardComponent);
 
 const styles = StyleSheet.create({
   gridCard: {

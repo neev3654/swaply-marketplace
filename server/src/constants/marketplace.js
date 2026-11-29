@@ -42,6 +42,7 @@ const ENQUIRY_STATUSES = Object.freeze([
 
 const SORT_OPTIONS = Object.freeze([
   'newest',
+  'oldest',
   'price_asc',
   'price_desc',
   'relevance',

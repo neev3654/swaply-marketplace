@@ -1,86 +1,245 @@
-import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  BannerMessage,
   CategoryCard,
+  countActiveFilters,
+  DEFAULT_MARKETPLACE_FILTERS,
   EmptyState,
+  ErrorState,
+  FilterSortModal,
   ProductCard,
   ProductCardSkeleton,
   ScreenContainer,
   ScreenHeader,
   SearchBar,
-  StatusBadge,
+  type MarketplaceFilters,
   type ProductCardItem,
 } from '@/components';
-import { CATEGORIES, Colors, IconSizes, Spacing } from '@/constants';
-import { SAMPLE_LISTINGS } from '@/data/mockMarketplace';
+import {
+  BorderRadius,
+  CATEGORIES,
+  Colors,
+  IconSizes,
+  Spacing,
+  Typography,
+} from '@/constants';
+import { listingService, listingToCardItem } from '@/services';
+import { parseApiError } from '@/utils';
+import type { ListingCategory, PaginationMeta } from '@/types';
+
+const PAGE_LIMIT = 12;
+const SEARCH_DEBOUNCE_MS = 350;
 
 export default function ExploreTabScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ category?: string }>();
 
-  const [query, setQuery] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
-  const [showSkeletonPreview, setShowSkeletonPreview] = useState(false);
-  const [savedIds, setSavedIds] = useState<string[]>(['sample-2']);
+  const [filterModalVisible, setFilterModalVisible] = useState(false);
+  const [filters, setFilters] = useState<MarketplaceFilters>(
+    DEFAULT_MARKETPLACE_FILTERS
+  );
 
-  const selectedCategory = params.category || 'All';
+  const activeCategory = CATEGORIES.includes(params.category as ListingCategory)
+    ? (params.category as ListingCategory)
+    : undefined;
+
+  const effectiveFilters = useMemo<MarketplaceFilters>(
+    () => ({ ...filters, category: activeCategory }),
+    [filters, activeCategory]
+  );
+
+  const [items, setItems] = useState<ProductCardItem[]>([]);
+  const [meta, setMeta] = useState<PaginationMeta | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+
+  // Sequence counter to discard stale responses from earlier rapid searches
+  const requestSeqRef = useRef(0);
+
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const fetchPage = useCallback(
+    async (
+      page: number,
+      mode: 'initial' | 'refresh' | 'append'
+    ) => {
+      const seq = ++requestSeqRef.current;
+
+      if (mode === 'initial') setIsLoading(true);
+      if (mode === 'refresh') setIsRefreshing(true);
+      if (mode === 'append') setIsLoadingMore(true);
+      if (mode !== 'append') setLoadError(null);
+
+      try {
+        const effectiveSort =
+          debouncedSearch && effectiveFilters.sort === 'newest'
+            ? 'relevance'
+            : effectiveFilters.sort;
+
+        const result = await listingService.discoverListings({
+          page,
+          limit: PAGE_LIMIT,
+          category: effectiveFilters.category,
+          condition: effectiveFilters.condition,
+          listingType: effectiveFilters.listingType,
+          minPrice: effectiveFilters.minPricePaise,
+          maxPrice: effectiveFilters.maxPricePaise,
+          search: debouncedSearch || undefined,
+          sort: effectiveSort,
+        });
+
+        // Ignore stale responses from superseded queries
+        if (seq !== requestSeqRef.current) return;
+
+        const mapped = result.listings.map(listingToCardItem);
+        setItems((prev) => (mode === 'append' ? [...prev, ...mapped] : mapped));
+        setMeta(result.meta);
+      } catch (error) {
+        if (seq !== requestSeqRef.current) return;
+        const parsed = parseApiError(error);
+        setLoadError(parsed.message || 'Unable to load listings.');
+      } finally {
+        if (seq === requestSeqRef.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+          setIsLoadingMore(false);
+        }
+      }
+    },
+    [debouncedSearch, effectiveFilters]
+  );
+
+  useEffect(() => {
+    const seq = ++requestSeqRef.current;
+    const effectiveSort =
+      debouncedSearch && effectiveFilters.sort === 'newest'
+        ? 'relevance'
+        : effectiveFilters.sort;
+
+    void listingService
+      .discoverListings({
+        page: 1,
+        limit: PAGE_LIMIT,
+        category: effectiveFilters.category,
+        condition: effectiveFilters.condition,
+        listingType: effectiveFilters.listingType,
+        minPrice: effectiveFilters.minPricePaise,
+        maxPrice: effectiveFilters.maxPricePaise,
+        search: debouncedSearch || undefined,
+        sort: effectiveSort,
+      })
+      .then((result) => {
+        if (seq !== requestSeqRef.current) return;
+        setItems(result.listings.map(listingToCardItem));
+        setMeta(result.meta);
+        setLoadError(null);
+      })
+      .catch((error) => {
+        if (seq !== requestSeqRef.current) return;
+        const parsed = parseApiError(error);
+        setLoadError(parsed.message || 'Unable to load listings.');
+      })
+      .finally(() => {
+        if (seq === requestSeqRef.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+          setIsLoadingMore(false);
+        }
+      });
+  }, [debouncedSearch, effectiveFilters]);
 
   const handleSelectCategory = (category: string) => {
-    router.setParams({ category: category === 'All' ? undefined : category });
+    const nextCategory =
+      category === 'All' ? undefined : (category as ListingCategory);
+    router.setParams({ category: nextCategory });
   };
 
-  const filteredListings = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
+  const handleLoadMore = () => {
+    if (isLoading || isRefreshing || isLoadingMore || !meta?.hasNextPage) {
+      return;
+    }
+    void fetchPage(meta.page + 1, 'append');
+  };
 
-    return SAMPLE_LISTINGS.filter((item) => {
-      const matchesCategory =
-        selectedCategory === 'All' || item.category === selectedCategory;
-      const matchesQuery =
-        !normalizedQuery ||
-        item.title.toLowerCase().includes(normalizedQuery) ||
-        item.description.toLowerCase().includes(normalizedQuery);
-      return matchesCategory && matchesQuery;
-    });
-  }, [query, selectedCategory]);
+  const handleResetAll = () => {
+    setSearchInput('');
+    setDebouncedSearch('');
+    router.setParams({ category: undefined });
+    setFilters(DEFAULT_MARKETPLACE_FILTERS);
+  };
 
-  const handleToggleSave = (item: ProductCardItem) => {
+  const handleToggleSave = useCallback((item: ProductCardItem) => {
     setSavedIds((prev) =>
       prev.includes(item._id)
         ? prev.filter((id) => id !== item._id)
         : [...prev, item._id]
     );
-  };
+  }, []);
 
-  const resetFilters = () => {
-    setQuery('');
-    router.setParams({ category: undefined });
-  };
+  const handleOpenListing = useCallback(
+    (item: ProductCardItem) => {
+      router.push(`/(app)/listings/${item._id}`);
+    },
+    [router]
+  );
+
+  const activeFilterCount = useMemo(
+    () => countActiveFilters(effectiveFilters),
+    [effectiveFilters]
+  );
+  const selectedCategoryLabel = activeCategory || 'All';
 
   return (
     <ScreenContainer
-      scrollable
+      padded={false}
       edges={['top']}
       header={
         <ScreenHeader
           title="Explore"
-          subtitle="Search & filter UI preview"
+          subtitle="Discover campus listings"
           rightAction={
             <View style={styles.headerActions}>
               <TouchableOpacity
                 style={styles.headerIconBtn}
-                onPress={() => setShowSkeletonPreview((prev) => !prev)}
+                onPress={() => setFilterModalVisible(true)}
                 accessibilityRole="button"
-                accessibilityLabel="Toggle skeleton preview"
+                accessibilityLabel="Open filters and sorting"
               >
                 <Ionicons
-                  name={showSkeletonPreview ? 'eye-off-outline' : 'sparkles-outline'}
+                  name="options-outline"
                   size={IconSizes.md}
-                  color={showSkeletonPreview ? Colors.primary : Colors.textSecondary}
+                  color={activeFilterCount > 0 ? Colors.primary : Colors.textPrimary}
                 />
+                {activeFilterCount > 0 ? (
+                  <View style={styles.filterBadge}>
+                    <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+                  </View>
+                ) : null}
               </TouchableOpacity>
+
               <TouchableOpacity
                 style={styles.headerIconBtn}
                 onPress={() =>
@@ -100,76 +259,121 @@ export default function ExploreTabScreen() {
         />
       }
     >
-      <View style={styles.searchWrapper}>
+      <View style={styles.controlsBlock}>
         <SearchBar
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search sample items by title..."
+          value={searchInput}
+          onChangeText={setSearchInput}
+          placeholder="Search textbooks, electronics, dorm items..."
         />
-      </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chipsRow}
-        style={styles.chipsScroll}
-      >
-        {['All', ...CATEGORIES].map((category) => (
-          <CategoryCard
-            key={category}
-            label={category}
-            variant="pill"
-            selected={selectedCategory === category}
-            onPress={() => handleSelectCategory(category)}
-          />
-        ))}
-      </ScrollView>
-
-      <View style={styles.statusRow}>
-        <StatusBadge status="Placeholder" label="Sample Preview" />
-      </View>
-
-      <BannerMessage
-        variant="info"
-        message="Marketplace discovery API, price range filters, sorting, and pagination will connect here in an upcoming phase."
-      />
-
-      {showSkeletonPreview ? (
-        <View style={layout === 'grid' ? styles.grid : styles.list}>
-          {[1, 2, 3, 4].map((key) => (
-            <View key={key} style={layout === 'grid' ? styles.gridItem : undefined}>
-              <ProductCardSkeleton layout={layout} />
-            </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsRow}
+        >
+          {['All', ...CATEGORIES].map((category) => (
+            <CategoryCard
+              key={category}
+              label={category}
+              variant="pill"
+              selected={selectedCategoryLabel === category}
+              onPress={() => handleSelectCategory(category)}
+            />
           ))}
+        </ScrollView>
+
+        {!isLoading && meta ? (
+          <View style={styles.resultsBar}>
+            <Text style={styles.resultsCount}>
+              {meta.total} {meta.total === 1 ? 'listing' : 'listings'} found
+            </Text>
+            {activeFilterCount > 0 || debouncedSearch ? (
+              <TouchableOpacity onPress={handleResetAll}>
+                <Text style={styles.clearText}>Reset all</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+
+      {isLoading ? (
+        <View style={styles.skeletonGrid}>
+          <View style={styles.gridCard}>
+            <ProductCardSkeleton />
+          </View>
+          <View style={styles.gridCard}>
+            <ProductCardSkeleton />
+          </View>
+          <View style={styles.gridCard}>
+            <ProductCardSkeleton />
+          </View>
+          <View style={styles.gridCard}>
+            <ProductCardSkeleton />
+          </View>
         </View>
-      ) : filteredListings.length === 0 ? (
-        <EmptyState
-          icon="search-outline"
-          title="No sample items match"
-          description="Try clearing your search term or switching back to All categories."
-          actionLabel="Reset Filters"
-          onActionPress={resetFilters}
+      ) : loadError && items.length === 0 ? (
+        <ErrorState
+          message={loadError}
+          onRetry={() => void fetchPage(1, 'initial')}
         />
       ) : (
-        <View style={layout === 'grid' ? styles.grid : styles.list}>
-          {filteredListings.map((item) => (
-            <View key={item._id} style={layout === 'grid' ? styles.gridItem : undefined}>
-              <ProductCard
-                item={item}
-                layout={layout}
-                isSaved={savedIds.includes(item._id)}
-                onToggleSave={handleToggleSave}
-                onPress={(selected) =>
-                  router.push({
-                    pathname: '/(app)/listings/[id]',
-                    params: { id: selected._id },
-                  })
-                }
-              />
-            </View>
-          ))}
-        </View>
+        <FlatList
+          key={layout}
+          data={items}
+          numColumns={layout === 'grid' ? 2 : 1}
+          keyExtractor={(item) => item._id}
+          contentContainerStyle={styles.listContent}
+          columnWrapperStyle={layout === 'grid' ? styles.columnWrap : undefined}
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.4}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={() => void fetchPage(1, 'refresh')}
+              colors={[Colors.primary]}
+              tintColor={Colors.primary}
+            />
+          }
+          renderItem={({ item }) => (
+            <ProductCard
+              item={item}
+              layout={layout}
+              isSaved={savedIds.includes(item._id)}
+              onPress={handleOpenListing}
+              onToggleSave={handleToggleSave}
+              style={layout === 'grid' ? styles.gridCard : undefined}
+            />
+          )}
+          ListFooterComponent={
+            isLoadingMore ? (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color={Colors.primary} />
+              </View>
+            ) : undefined
+          }
+          ListEmptyComponent={
+            <EmptyState
+              icon="search-outline"
+              title="No matching listings"
+              description="Try adjusting your search keywords or clearing active filters."
+              actionLabel="Reset Filters"
+              onActionPress={handleResetAll}
+            />
+          }
+        />
       )}
+
+      {filterModalVisible ? (
+        <FilterSortModal
+          visible={filterModalVisible}
+          filters={effectiveFilters}
+          onClose={() => setFilterModalVisible(false)}
+          onApply={(next) => {
+            router.setParams({ category: next.category });
+            setFilters(next);
+          }}
+        />
+      ) : null}
     </ScreenContainer>
   );
 }
@@ -177,38 +381,77 @@ export default function ExploreTabScreen() {
 const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
+    gap: Spacing.xs,
   },
   headerIconBtn: {
     width: 38,
     height: 38,
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  searchWrapper: {
-    marginBottom: Spacing.md,
+  filterBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 16,
+    height: 16,
+    borderRadius: BorderRadius.full,
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
   },
-  chipsScroll: {
-    marginBottom: Spacing.md,
+  filterBadgeText: {
+    color: Colors.textInverse,
+    fontSize: 10,
+    fontWeight: Typography.weights.bold,
+  },
+  controlsBlock: {
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.sm,
+    gap: Spacing.md,
   },
   chipsRow: {
     gap: Spacing.sm,
-    paddingRight: Spacing.sm,
   },
-  statusRow: {
-    marginBottom: Spacing.md,
+  resultsBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: Spacing.xs,
   },
-  grid: {
+  resultsCount: {
+    fontSize: Typography.sizes.xs + 1,
+    color: Colors.textSecondary,
+    fontWeight: Typography.weights.medium,
+  },
+  clearText: {
+    fontSize: Typography.sizes.xs + 1,
+    color: Colors.primary,
+    fontWeight: Typography.weights.semibold,
+  },
+  skeletonGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    gap: Spacing.md,
+    padding: Spacing.lg,
+  },
+  listContent: {
+    padding: Spacing.lg,
+    gap: Spacing.md,
+    flexGrow: 1,
+  },
+  columnWrap: {
     gap: Spacing.md,
   },
-  gridItem: {
-    width: '48%',
+  gridCard: {
+    flex: 1,
+    maxWidth: '48%',
   },
-  list: {
-    gap: Spacing.md,
+  footerLoader: {
+    paddingVertical: Spacing.lg,
+    alignItems: 'center',
   },
 });

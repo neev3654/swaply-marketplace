@@ -2,6 +2,7 @@ import apiClient from './api';
 import type {
   ApiSuccessResponse,
   CreateListingPayload,
+  DiscoverListingsQuery,
   Listing,
   ListingResponseData,
   ListingsListResponseData,
@@ -12,6 +13,27 @@ import type {
   UpdateListingStatusPayload,
   UpdateListingVisibilityPayload,
 } from '@/types';
+import type { ProductCardItem } from '@/components';
+
+export function listingToCardItem(listing: Listing): ProductCardItem {
+  const cover = listing.images.find((img) => img.isPrimary) ?? listing.images[0];
+  const sellerCollege =
+    typeof listing.seller === 'object' && listing.seller
+      ? listing.seller.college
+      : undefined;
+
+  return {
+    _id: listing._id,
+    title: listing.title,
+    price: listing.price ?? 0,
+    category: listing.category,
+    condition: listing.condition,
+    listingType: listing.listingType,
+    status: listing.status,
+    imageUrl: cover?.url,
+    college: sellerCollege,
+  };
+}
 
 function appendImageFilesToFormData(
   formData: FormData,
@@ -60,6 +82,37 @@ export const listingService = {
       { timeout: 45000 }
     );
     return response.data.data.listing;
+  },
+
+  async discoverListings(
+    query: DiscoverListingsQuery = {}
+  ): Promise<{ listings: Listing[]; meta: PaginationMeta }> {
+    const params: Record<string, string | number> = {};
+    if (query.page !== undefined) params.page = query.page;
+    if (query.limit !== undefined) params.limit = query.limit;
+    if (query.category) params.category = query.category;
+    if (query.condition) params.condition = query.condition;
+    if (query.listingType) params.listingType = query.listingType;
+    if (query.minPrice !== undefined) params.minPrice = query.minPrice;
+    if (query.maxPrice !== undefined) params.maxPrice = query.maxPrice;
+    if (query.search?.trim()) params.search = query.search.trim();
+    if (query.sort) params.sort = query.sort;
+
+    const response = await apiClient.get<
+      ApiSuccessResponse<ListingsListResponseData> & { meta?: PaginationMeta }
+    >('/listings', { params });
+
+    return {
+      listings: response.data.data.listings,
+      meta: response.data.meta ?? {
+        page: 1,
+        limit: 20,
+        total: response.data.data.listings.length,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPrevPage: false,
+      },
+    };
   },
 
   async getMyListings(

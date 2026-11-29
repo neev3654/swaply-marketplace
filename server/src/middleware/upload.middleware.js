@@ -165,7 +165,42 @@ function uploadListingImagesMiddleware(req, res, next) {
   });
 }
 
+/**
+ * Parse multipart/form-data single profile picture upload (field name: "profilePicture").
+ */
+function uploadProfileImageMiddleware(req, res, next) {
+  if (!req.is('multipart/form-data')) {
+    return next();
+  }
+
+  return multerUpload.single('profilePicture')(req, res, (err) => {
+    if (err) {
+      return next(normalizeMulterError(err));
+    }
+
+    if (req.file && !hasValidImageMagicBytes(req.file.buffer)) {
+      return next(
+        new ApiError(
+          HTTP_STATUS.BAD_REQUEST,
+          'Uploaded profile picture is not a valid JPEG, PNG, or WebP image'
+        )
+      );
+    }
+
+    if (req.body && typeof req.body.contactPreferences === 'string') {
+      try {
+        req.body.contactPreferences = JSON.parse(req.body.contactPreferences);
+      } catch {
+        // Leave as-is so Zod reports a clean validation error
+      }
+    }
+
+    return next();
+  });
+}
+
 module.exports = {
   uploadListingImagesMiddleware,
+  uploadProfileImageMiddleware,
   hasValidImageMagicBytes,
 };

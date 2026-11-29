@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
+const mediaService = require('./media.service');
 const ApiError = require('../utils/ApiError');
 const { signAccessToken } = require('../utils/jwt');
 const { serializePrivateUser } = require('../utils/userSerializer');
@@ -72,10 +73,25 @@ async function loginUser({ email, password }) {
 /**
  * Update permitted profile fields on the currently authenticated user.
  */
-async function updateCurrentUserProfile(userId, updates) {
+async function updateCurrentUserProfile(userId, updates, avatarFile = null) {
+  if (Object.keys(updates).length === 0 && !avatarFile) {
+    throw new ApiError(
+      HTTP_STATUS.BAD_REQUEST,
+      'At least one permitted profile field or profile picture must be provided'
+    );
+  }
+
   const user = await User.findById(userId);
   if (!user || !user.isActive) {
     throw new ApiError(HTTP_STATUS.UNAUTHORIZED, 'Account not found or deactivated');
+  }
+
+  let uploadedAvatar = null;
+  if (avatarFile && avatarFile.buffer) {
+    uploadedAvatar = await mediaService.uploadBufferToCloudinary(avatarFile.buffer, {
+      folder: 'swaply/avatars',
+    });
+    user.profilePicture = uploadedAvatar.url;
   }
 
   for (const field of PERMITTED_PROFILE_FIELDS) {
@@ -101,7 +117,14 @@ async function updateCurrentUserProfile(userId, updates) {
     };
   }
 
-  await user.save();
+  try {
+    await user.save();
+  } catch (error) {
+    if (uploadedAvatar?.publicId) {
+      await mediaService.destroyCloudinaryAssets([uploadedAvatar.publicId]);
+    }
+    throw error;
+  }
 
   return serializePrivateUser(user);
 }

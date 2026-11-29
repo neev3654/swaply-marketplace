@@ -2,6 +2,7 @@ const express = require('express');
 const authController = require('../controllers/auth.controller');
 const { authenticate } = require('../middleware/auth.middleware');
 const { validate } = require('../middleware/validate.middleware');
+const { uploadProfileImageMiddleware } = require('../middleware/upload.middleware');
 const {
   loginRateLimiter,
   registerRateLimiter,
@@ -37,6 +38,7 @@ router.get('/me', authenticate, authController.getMe);
 router.patch(
   '/me',
   authenticate,
+  uploadProfileImageMiddleware,
   validate({ body: updateProfileSchema }),
   authController.updateMe
 );

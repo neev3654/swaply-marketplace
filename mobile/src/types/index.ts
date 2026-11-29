@@ -73,6 +73,15 @@ export type {
   EnquiriesListResponseData,
 } from './enquiry';
 
+export type {
+  DashboardStats,
+  DashboardStatsResponseData,
+  NotificationType,
+  NotificationRecord,
+  NotificationsListResponseData,
+  UnreadCountResponseData,
+} from './dashboard';
+
 export interface Enquiry {
   _id: string;
   listing: Listing | string;

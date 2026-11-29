@@ -47,7 +47,11 @@ const getMe = asyncHandler(async (req, res) => {
  * PATCH /api/v1/auth/me
  */
 const updateMe = asyncHandler(async (req, res) => {
-  const user = await authService.updateCurrentUserProfile(req.user._id, req.validated.body);
+  const user = await authService.updateCurrentUserProfile(
+    req.user._id,
+    req.validated.body,
+    req.file || null
+  );
 
   return sendSuccess(res, {
     statusCode: HTTP_STATUS.OK,

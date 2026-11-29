@@ -124,6 +124,9 @@ npm run lint
   - `GET /api/v1/enquiries/:id` — Private enquiry details (buyer or seller only)
   - `PATCH /api/v1/enquiries/:id/respond` — Seller `ACCEPT` / `REJECT` (`ACCEPT` on transactional types atomically reserves the listing; `GENERAL` does not reserve)
   - `PATCH /api/v1/enquiries/:id/cancel` — Buyer cancels `PENDING` or `ACCEPTED` transactional enquiry (releasing `RESERVED` listing back to `AVAILABLE`)
+- **Dashboard & Notification Endpoints**:
+  - `GET /api/v1/dashboard/stats` — Authenticated user's listing, enquiry, offer, and saved-item counts
+  - `GET /api/v1/notifications`, `GET /api/v1/notifications/unread-count`, `PATCH /api/v1/notifications/:id/read`, `PATCH /api/v1/notifications/read-all` — Paginated in-app notifications and read-state management
 - **Consistent JSON Envelope**:
   - Success: `{ "success": true, "message": "...", "data": ..., "meta": ... }`
   - Error: `{ "success": false, "message": "...", "errors": [{ "field": "...", "message": "..." }] }`

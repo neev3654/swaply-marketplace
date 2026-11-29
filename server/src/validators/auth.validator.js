@@ -93,10 +93,7 @@ const updateProfileSchema = z
     bio: z.string().trim().max(300, 'Bio cannot exceed 300 characters').optional(),
     contactPreferences: contactPreferencesSchema.optional(),
   })
-  .strict()
-  .refine((data) => Object.keys(data).length > 0, {
-    message: 'At least one permitted profile field must be provided',
-  });
+  .strict();
 
 const changePasswordSchema = z
   .object({

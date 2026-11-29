@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   AppButton,
@@ -19,8 +19,9 @@ import {
   Typography,
 } from '@/constants';
 import { useAuth } from '@/hooks';
-import { authService } from '@/services';
+import { dashboardService, notificationService } from '@/services';
 import { parseApiError } from '@/utils';
+import type { DashboardStats } from '@/types';
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -36,10 +37,29 @@ export default function ProfileTabScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutDialogVisible, setLogoutDialogVisible] = useState(false);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [feedback, setFeedback] = useState<{
     variant: 'success' | 'error' | 'info';
     message: string;
   } | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      void Promise.all([
+        dashboardService.getStats().catch(() => null),
+        notificationService.getUnreadCount().catch(() => 0),
+      ]).then(([nextStats, nextUnread]) => {
+        if (!active) return;
+        if (nextStats) setStats(nextStats);
+        setUnreadCount(nextUnread);
+      });
+      return () => {
+        active = false;
+      };
+    }, [])
+  );
 
   const handleRefreshProfile = useCallback(async () => {
     setIsRefreshing(true);
@@ -47,6 +67,12 @@ export default function ProfileTabScreen() {
 
     try {
       const updated = await refreshUser();
+      const [nextStats, nextUnread] = await Promise.all([
+        dashboardService.getStats().catch(() => null),
+        notificationService.getUnreadCount().catch(() => 0),
+      ]);
+      if (nextStats) setStats(nextStats);
+      setUnreadCount(nextUnread);
       setFeedback({
         variant: 'success',
         message: `Profile synced for ${updated.email}.`,
@@ -63,23 +89,6 @@ export default function ProfileTabScreen() {
       setIsRefreshing(false);
     }
   }, [refreshUser]);
-
-  const handleCheckHealth = useCallback(async () => {
-    setFeedback(null);
-    try {
-      const health = await authService.checkHealth();
-      setFeedback({
-        variant: 'info',
-        message: `${health.message} (Database: ${health.database || 'connected'})`,
-      });
-    } catch (error: unknown) {
-      const parsed = parseApiError(error, 'Unable to check server health.');
-      setFeedback({
-        variant: 'error',
-        message: parsed.message,
-      });
-    }
-  }, []);
 
   const handleConfirmLogout = () => {
     setIsLoggingOut(true);
@@ -123,7 +132,14 @@ export default function ProfileTabScreen() {
       <View style={styles.card}>
         <View style={styles.userRow}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{getInitials(user.name)}</Text>
+            {user.profilePicture ? (
+              <Image
+                source={{ uri: user.profilePicture }}
+                style={styles.avatarImg}
+              />
+            ) : (
+              <Text style={styles.avatarText}>{getInitials(user.name)}</Text>
+            )}
           </View>
           <View style={styles.userMeta}>
             <Text style={styles.userName}>{user.name}</Text>
@@ -167,6 +183,25 @@ export default function ProfileTabScreen() {
             value={new Date(user.createdAt).toLocaleDateString()}
           />
         </View>
+
+        {user.bio ? <Text style={styles.bioText}>{user.bio}</Text> : null}
+
+        {stats ? (
+          <View style={styles.miniStatsRow}>
+            <View style={styles.miniStat}>
+              <Text style={styles.miniStatNum}>{stats.totalListings}</Text>
+              <Text style={styles.miniStatLabel}>Listings</Text>
+            </View>
+            <View style={styles.miniStat}>
+              <Text style={styles.miniStatNum}>{stats.pendingReceivedEnquiries}</Text>
+              <Text style={styles.miniStatLabel}>Pending</Text>
+            </View>
+            <View style={styles.miniStat}>
+              <Text style={styles.miniStatNum}>{stats.savedListingsCount}</Text>
+              <Text style={styles.miniStatLabel}>Saved</Text>
+            </View>
+          </View>
+        ) : null}
       </View>
 
       {feedback ? (
@@ -196,9 +231,16 @@ export default function ProfileTabScreen() {
           onPress={() => router.push('/(app)/enquiries')}
         />
         <MenuRow
+          icon="heart-outline"
+          title="Saved Listings"
+          subtitle="Your bookmarked items"
+          onPress={() => router.push('/(app)/(tabs)/saved')}
+        />
+        <MenuRow
           icon="notifications-outline"
           title="Notifications"
           subtitle="Seller & buyer updates"
+          badgeCount={unreadCount}
           onPress={() => router.push('/(app)/notifications')}
         />
         <MenuRow
@@ -215,26 +257,21 @@ export default function ProfileTabScreen() {
         />
       </View>
 
-      {/* Account & Session Controls */}
+      {/* Account & Security */}
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Session & Diagnostics</Text>
+        <Text style={styles.sectionTitle}>Account & Security</Text>
         <View style={styles.buttonGroup}>
           <AppButton
-            title="Refresh Profile"
+            title="Edit Profile & Privacy"
             variant="secondary"
-            iconName="refresh-outline"
-            loading={isRefreshing}
-            onPress={() => {
-              void handleRefreshProfile();
-            }}
+            iconName="create-outline"
+            onPress={() => router.push('/(app)/profile/edit')}
           />
           <AppButton
-            title="Check API Health"
+            title="Change Password"
             variant="outline"
-            iconName="pulse-outline"
-            onPress={() => {
-              void handleCheckHealth();
-            }}
+            iconName="lock-closed-outline"
+            onPress={() => router.push('/(app)/profile/password')}
           />
           <AppButton
             title="Sign Out"
@@ -285,12 +322,14 @@ function MenuRow({
   icon,
   title,
   subtitle,
+  badgeCount = 0,
   isLast = false,
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   subtitle: string;
+  badgeCount?: number;
   isLast?: boolean;
   onPress: () => void;
 }) {
@@ -308,7 +347,13 @@ function MenuRow({
         <Text style={styles.menuTitle}>{title}</Text>
         <Text style={styles.menuSubtitle}>{subtitle}</Text>
       </View>
-      <StatusBadge status="Placeholder" label="Preview" style={styles.menuBadge} />
+      {badgeCount > 0 ? (
+        <View style={styles.unreadPill}>
+          <Text style={styles.unreadPillText}>
+            {badgeCount > 99 ? '99+' : badgeCount}
+          </Text>
+        </View>
+      ) : null}
       <Ionicons name="chevron-forward" size={IconSizes.md - 2} color={Colors.textTertiary} />
     </TouchableOpacity>
   );
@@ -342,6 +387,51 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImg: {
+    width: '100%',
+    height: '100%',
+  },
+  bioText: {
+    fontSize: Typography.sizes.sm,
+    color: Colors.textSecondary,
+    lineHeight: 19,
+    marginTop: Spacing.md,
+  },
+  miniStatsRow: {
+    flexDirection: 'row',
+    backgroundColor: Colors.surfaceMuted,
+    borderRadius: BorderRadius.lg,
+    paddingVertical: Spacing.sm + 2,
+    marginTop: Spacing.md,
+  },
+  miniStat: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  miniStatNum: {
+    fontSize: Typography.sizes.md,
+    fontWeight: Typography.weights.bold,
+    color: Colors.primary,
+  },
+  miniStatLabel: {
+    fontSize: 11,
+    color: Colors.textSecondary,
+  },
+  unreadPill: {
+    backgroundColor: Colors.error,
+    borderRadius: BorderRadius.full,
+    minWidth: 22,
+    height: 22,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unreadPillText: {
+    color: Colors.textInverse,
+    fontSize: 11,
+    fontWeight: Typography.weights.bold,
   },
   avatarText: {
     fontSize: Typography.sizes.xl,

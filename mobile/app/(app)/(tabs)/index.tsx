@@ -32,7 +32,11 @@ import {
 } from '@/constants';
 import { useAuth } from '@/hooks';
 import { useFavorites } from '@/contexts';
-import { listingService, listingToCardItem } from '@/services';
+import {
+  listingService,
+  listingToCardItem,
+  notificationService,
+} from '@/services';
 import { parseApiError, TextStyles } from '@/utils';
 
 export default function HomeTabScreen() {
@@ -44,6 +48,7 @@ export default function HomeTabScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const firstName = user?.name?.trim().split(/\s+/)[0] || 'Student';
 
@@ -52,12 +57,16 @@ export default function HomeTabScreen() {
     setLoadError(null);
 
     try {
-      const result = await listingService.discoverListings({
-        page: 1,
-        limit: 12,
-        sort: 'newest',
-      });
+      const [result, nextUnread] = await Promise.all([
+        listingService.discoverListings({
+          page: 1,
+          limit: 12,
+          sort: 'newest',
+        }),
+        notificationService.getUnreadCount().catch(() => 0),
+      ]);
       setListings(result.listings.map(listingToCardItem));
+      setUnreadCount(nextUnread);
     } catch (error) {
       const parsed = parseApiError(error);
       setLoadError(parsed.message || 'Unable to load marketplace listings.');
@@ -141,6 +150,13 @@ export default function HomeTabScreen() {
             size={IconSizes.md + 2}
             color={Colors.textPrimary}
           />
+          {unreadCount > 0 ? (
+            <View style={styles.bellBadge}>
+              <Text style={styles.bellBadgeText}>
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </Text>
+            </View>
+          ) : null}
         </TouchableOpacity>
       </View>
 
@@ -318,6 +334,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     ...Shadows.sm,
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 17,
+    height: 17,
+    borderRadius: BorderRadius.full,
+    backgroundColor: Colors.error,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  bellBadgeText: {
+    color: Colors.textInverse,
+    fontSize: 10,
+    fontWeight: Typography.weights.bold,
   },
   searchSection: {
     marginBottom: Spacing.lg,

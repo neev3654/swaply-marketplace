@@ -43,6 +43,40 @@ async function updateProfile(payload: UpdateProfilePayload): Promise<User> {
   return response.data.data.user;
 }
 
+async function updateProfileWithAvatar(
+  payload: UpdateProfilePayload,
+  avatarFile?: { uri: string; fileName: string; mimeType: string } | null
+): Promise<User> {
+  if (!avatarFile) {
+    return updateProfile(payload);
+  }
+
+  const formData = new FormData();
+  if (payload.name !== undefined) formData.append('name', payload.name);
+  if (payload.college !== undefined) formData.append('college', payload.college);
+  if (payload.phone !== undefined) formData.append('phone', payload.phone);
+  if (payload.bio !== undefined) formData.append('bio', payload.bio);
+  if (payload.contactPreferences) {
+    formData.append(
+      'contactPreferences',
+      JSON.stringify(payload.contactPreferences)
+    );
+  }
+
+  formData.append('profilePicture', {
+    uri: avatarFile.uri,
+    name: avatarFile.fileName,
+    type: avatarFile.mimeType || 'image/jpeg',
+  } as unknown as Blob);
+
+  const response = await apiClient.patch<ApiSuccessResponse<MeResponseData>>(
+    '/auth/me',
+    formData,
+    { timeout: 30000 }
+  );
+  return response.data.data.user;
+}
+
 async function changePassword(payload: ChangePasswordPayload): Promise<AuthResponseData> {
   const response = await apiClient.patch<ApiSuccessResponse<AuthResponseData>>(
     '/auth/password',
@@ -61,6 +95,7 @@ export const authService = {
   login,
   getMe,
   updateProfile,
+  updateProfileWithAvatar,
   changePassword,
   checkHealth,
 };

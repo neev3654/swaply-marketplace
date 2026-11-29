@@ -20,6 +20,7 @@ export interface AuthContextValue {
   logout: () => Promise<void>;
   restoreSession: () => Promise<void>;
   refreshUser: () => Promise<User>;
+  updateSession: (nextUser: User, nextToken?: string) => Promise<void>;
   clearSessionExpiredMessage: () => void;
 }
 
@@ -178,6 +179,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return freshUser;
   }, []);
 
+  const updateSession = useCallback(async (nextUser: User, nextToken?: string) => {
+    if (nextToken) {
+      await tokenStorage.saveToken(nextToken);
+      setApiAuthToken(nextToken);
+      resetUnauthorizedFlag();
+      setToken(nextToken);
+    }
+    setUser(nextUser);
+  }, []);
+
   const clearSessionExpiredMessage = useCallback(() => {
     setSessionExpiredMessage(null);
   }, []);
@@ -195,6 +206,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout,
       restoreSession,
       refreshUser,
+      updateSession,
       clearSessionExpiredMessage,
     }),
     [
@@ -208,6 +220,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout,
       restoreSession,
       refreshUser,
+      updateSession,
       clearSessionExpiredMessage,
     ]
   );

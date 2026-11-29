@@ -60,9 +60,10 @@
 
 ## Pending Features
 
-### User Profile Management (Frontend)
-- [ ] Profile viewing and editing screens
-- [ ] Contact preferences and password change UI
+### User Profile Management (Frontend - Phase 14)
+- [x] Profile viewing with avatar, bio, and live activity summary
+- [x] Edit Profile with Cloudinary avatar upload and contact privacy toggles (`showEmail`, `showPhone`, `preferredMethod`)
+- [x] Change Password with session token refresh and prior-session invalidation
 
 ### Product Listings (Media & Frontend)
 - [x] Multiple image uploads (Multer memory storage + magic-byte validation + Cloudinary — Phase 07)
@@ -89,7 +90,6 @@
 - [x] Synchronized `FavoritesContext` with optimistic updates, rollback, duplicate-request guard, and logout cleanup
 - [x] Saved tab screen handling `AVAILABLE`, `RESERVED`, `SOLD`, `INACTIVE`, and `DELETED` items without leaking private info
 
-### Dashboard
-- [ ] Listing counts and statistics
-- [ ] Received enquiries and pending offers
-- [ ] Listing and enquiry management
+### Dashboard & Notifications (Phase 14)
+- [x] Real-time seller dashboard statistics (`GET /api/v1/dashboard/stats`) and pending enquiries/listings overview
+- [x] In-app notifications (`GET /notifications`, `/unread-count`, `PATCH /:id/read`, `PATCH /read-all`) with foreground refresh and deep navigation

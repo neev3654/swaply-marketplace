@@ -21,6 +21,8 @@ export default function AppLayout() {
         <Stack.Screen name="enquiries/index" />
         <Stack.Screen name="enquiries/[id]" />
         <Stack.Screen name="notifications/index" />
+        <Stack.Screen name="profile/edit" />
+        <Stack.Screen name="profile/password" />
       </Stack>
     </FavoritesProvider>
   );
